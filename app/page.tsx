@@ -1,0 +1,387 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  GraduationCap,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
+import { ContactCopy } from "@/components/contact-copy";
+import { ContactForm } from "@/components/contact-form";
+import { DeveloperLab } from "@/components/lab/developer-lab";
+import { Architecture } from "@/components/architecture";
+import { SpatialPreview } from "@/components/spatial-preview";
+import { GalleryLink } from "@/components/project-navigation";
+import { GalleryRestore } from "@/components/gallery-restore";
+import { Navigation } from "@/components/navigation";
+import { Monogram } from "@/components/brand";
+import { ProjectVisual } from "@/components/project-visual";
+import { Reveals } from "@/components/reveals";
+import { Stack } from "@/components/stack";
+import { Studio } from "@/components/studio/studio";
+import { experience, personal, projects } from "@/lib/portfolio";
+import { publicSiteUrl } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: publicSiteUrl ? { canonical: "/" } : undefined };
+
+export default function Home() {
+  const personSchema = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: personal.name,
+    jobTitle: "Full-Stack Developer & Product Owner",
+    email: personal.email,
+    telephone: personal.telephone,
+    worksFor: experience.map((role) => ({
+      "@type": "Organization",
+      name: role.company,
+      ...("website" in role ? { url: role.website } : {}),
+    })),
+    homeLocation: {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Ahmedabad",
+        addressRegion: "Gujarat",
+        addressCountry: "IN",
+      },
+    },
+    url: publicSiteUrl,
+  };
+
+  return (
+    <div id="top">
+      <GalleryRestore />
+      <Navigation home />
+      <main id="main" tabIndex={-1}>
+        <section
+          className="hero shell-wide"
+          data-light="studio"
+          data-studio-story
+          aria-labelledby="hero-heading"
+        >
+          <div className="hero-copy">
+            <div>
+              <p className="eyebrow hero-eyebrow" data-intro>
+                Full-Stack Developer <span aria-hidden="true">/</span> Ahmedabad, IN
+              </p>
+              <h1 id="hero-heading">
+                <span className="type-mask">
+                  <span data-intro-line>Parth</span>
+                </span>{" "}
+                <span className="type-mask hero-surname">
+                  <span data-intro-line>
+                    Panchal
+                    <i className="hero-period" aria-hidden="true">
+                      .
+                    </i>
+                  </span>
+                </span>
+              </h1>
+              <p className="hero-tagline" data-intro>
+                Beyond the Code.
+              </p>
+              <p className="hero-description" data-intro>
+                I build the interfaces, APIs and workflows behind software people use every day.
+              </p>
+              <div className="hero-actions" data-intro>
+                <a className="button button-primary" data-magnetic href="#work">
+                  Explore my work <ArrowUpRight size={19} />
+                </a>
+                <a className="button button-outline" href="#contact">
+                  Get in touch <ArrowRight size={18} />
+                </a>
+              </div>
+            </div>
+            <a className="hero-scroll mono" href="#work">
+              <ArrowDown size={16} /> Selected work
+            </a>
+          </div>
+
+          <Studio />
+        </section>
+
+        <section className="selected-work" data-light="work" id="work" aria-labelledby="work-title">
+          <header className="section-heading shell-wide" data-reveal>
+            <div>
+              <p className="eyebrow">Portfolio</p>
+              <h2 id="work-title">
+                Selected <em>work.</em>
+              </h2>
+            </div>
+            <p>
+              Four projects across creative production, clinical operations, academic administration
+              and interiors.
+            </p>
+          </header>
+          <div className="project-gallery shell-wide">
+            {[projects[0], projects[2], projects[1], projects[3]].map((project) => (
+              <article
+                className={`project-feature tone-${project.tone} feature-${project.slug}`}
+                key={project.slug}
+                data-reveal
+              >
+                <div className="project-feature-art">
+                  <ProjectVisual project={project} />
+                </div>
+                <div className="project-feature-copy">
+                  <p className="eyebrow">{project.category}</p>
+                  <h3>{project.card}</h3>
+                  <p className="project-feature-role">
+                    {project.role}
+                    {project.organization && (
+                      <>
+                        {" "}
+                        <span aria-hidden="true">/</span>{" "}
+                        {experience.find((item) => item.id === project.organization)?.company}
+                      </>
+                    )}
+                  </p>
+                  <p>{project.summary}</p>
+                  <div className="project-feature-actions">
+                    <GalleryLink
+                      href={`/projects/${project.slug}`}
+                      slug={project.slug}
+                      label={`View ${project.name} case study`}
+                    >
+                      View case study <ArrowRight size={17} aria-hidden="true" />
+                    </GalleryLink>
+                    <a
+                      className="text-link project-website"
+                      href={project.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit ${project.name} website (opens in a new tab)`}
+                    >
+                      Visit website <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="experience-section section-space"
+          id="experience"
+          data-light="experience"
+          aria-labelledby="experience-title"
+        >
+          <div className="shell-wide">
+            <header className="section-heading" data-reveal>
+              <div>
+                <p className="eyebrow">Concurrent roles</p>
+                <h2 id="experience-title">
+                  Professional
+                  <br />
+                  experience<span className="accent">.</span>
+                </h2>
+              </div>
+              <p>
+                At Shambhavi Technovation I build MERN applications and own product decisions for
+                AyuManager Pro. At Revurge I build the operations and integrations behind BEIGE AI.
+              </p>
+            </header>
+            <div className="experience-grid">
+              {experience.map((role) => (
+                <article
+                  className={`experience-role experience-${role.id}`}
+                  id={role.id}
+                  key={role.id}
+                  data-reveal
+                >
+                  <div className="role-status">
+                    <span className="mono">
+                      <i aria-hidden="true" />
+                      {role.status}
+                    </span>
+                  </div>
+                  <h3>{role.company}</h3>
+                  <p className="role-title">{role.designation}</p>
+                  <p className="role-summary">{role.summary}</p>
+                  <ul className="role-areas">
+                    {role.areas.map((area) => (
+                      <li key={area}>{area}</li>
+                    ))}
+                  </ul>
+                  <div className="role-project">
+                    <p>{role.projectContext}</p>
+                    <Link className="text-link" href={`/projects/${role.project}`}>
+                      {role.projectName} <ArrowUpRight size={16} />
+                    </Link>
+                  </div>
+                  {"website" in role && (
+                    <a
+                      className="company-link"
+                      href={role.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Company website <ArrowUpRight size={15} />
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <Architecture />
+
+        <section
+          className="stack-section section-space"
+          data-light="stack"
+          id="stack"
+          aria-labelledby="stack-title"
+        >
+          <header className="section-heading shell-wide" data-reveal>
+            <div>
+              <p className="eyebrow">Technology stack</p>
+              <h2 id="stack-title">
+                Tools of
+                <br />
+                the trade<span className="accent">.</span>
+              </h2>
+            </div>
+            <p>Explore the tools I use across interfaces, APIs, databases and deployment.</p>
+          </header>
+          <Stack />
+        </section>
+
+        <DeveloperLab />
+
+        <section
+          className="about-section section-space shell-wide"
+          id="about"
+          data-light="about"
+          aria-labelledby="about-title"
+        >
+          <div className="about-header" data-reveal>
+            <div>
+              <p className="eyebrow">About me</p>
+              <h2 id="about-title">
+                Products built
+                <br />
+                around people<span className="accent">.</span>
+              </h2>
+            </div>
+          </div>
+          <div className="about-details">
+            <div className="about-copy" data-reveal>
+              <p className="lead">I’m Parth Panchal, a developer based in Ahmedabad, Gujarat.</p>
+              <p>
+                I work across the application lifecycle, from designing interfaces and building APIs
+                to managing databases, integrating services and deploying applications.
+              </p>
+              <p>
+                At Shambhavi Technovation, product ownership for AyuManager Pro lets me work
+                directly with the workflows the software supports. At Revurge, I build features and
+                integrations for the BEIGE AI platform.
+              </p>
+            </div>
+            <div className="education" id="education" data-reveal>
+              <SpatialPreview scene="education">
+                <GraduationCap size={41} aria-hidden="true" />
+              </SpatialPreview>
+              <p className="eyebrow">Education</p>
+              <h3>Master of Computer Applications (MCA)</h3>
+              <p>Silver Oak University</p>
+              <p className="education-place">
+                <MapPin size={15} /> {personal.location}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="contact-section"
+          data-light="contact"
+          id="contact"
+          aria-labelledby="contact-title"
+        >
+          <div className="shell-wide contact-inner">
+            <div className="contact-intro" data-reveal>
+              <p className="eyebrow">Get in touch</p>
+              <h2 id="contact-title">
+                Let’s build
+                <br />
+                <em>something.</em>
+              </h2>
+              <div className="contact-email-row">
+                <a
+                  className="contact-email"
+                  href={`mailto:${personal.email}`}
+                  aria-label={`Send an email to ${personal.email}`}
+                >
+                  <Mail size={20} aria-hidden="true" /> {personal.email}{" "}
+                  <ArrowUpRight size={19} aria-hidden="true" />
+                </a>
+                <ContactCopy email={personal.email} />
+              </div>
+              <div className="contact-actions">
+                <a
+                  className="button button-outline"
+                  href={personal.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={18} aria-hidden="true" /> Chat on WhatsApp{" "}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+                <a className="button button-outline" href={`tel:${personal.telephone}`}>
+                  <Phone size={17} aria-hidden="true" /> {personal.phone}
+                </a>
+              </div>
+              <p className="contact-place mono">
+                <MapPin size={16} aria-hidden="true" /> {personal.location}
+              </p>
+              <SpatialPreview scene="contact" className="contact-sculpture">
+                <div className="about-mark" aria-hidden="true">
+                  <div>
+                    <Monogram />
+                  </div>
+                </div>
+              </SpatialPreview>
+            </div>
+            <ContactForm email={personal.email} whatsapp={personal.whatsapp} />
+          </div>
+        </section>
+      </main>
+      <footer className="site-footer shell-wide">
+        <div className="footer-main">
+          <a className="brand" href="#top">
+            <Monogram className="brand-icon" />
+            <span className="brand-name">Parth Panchal</span>
+          </a>
+          <a className="back-top" href="#top">
+            Back to top <ArrowUp size={17} />
+          </a>
+        </div>
+        <div className="footer-bottom">
+          <small>© {new Date().getUTCFullYear()} Parth Panchal</small>
+          <nav aria-label="Footer navigation">
+            <a href="#experience">Experience</a>
+            <a href="#architecture">Engineering</a>
+            <a href="#lab">Developer Lab</a>
+            <a href="#education">Education</a>
+            <a href={`mailto:${personal.email}`}>Email</a>
+            <a href={personal.whatsapp} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+          </nav>
+        </div>
+      </footer>
+      <Reveals />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema).replace(/</g, "\\u003c") }}
+      />
+    </div>
+  );
+}

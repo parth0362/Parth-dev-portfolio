@@ -1,0 +1,375 @@
+"use client";
+
+import { OrbitControls } from "@react-three/drei/core/OrbitControls";
+import { Canvas, useThree } from "@react-three/fiber";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { CatmullRomCurve3, MOUSE, PCFShadowMap, PMREMGenerator, TOUCH, Vector3 } from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { Workspace } from "./set";
+import type { MonitorView } from "./textures";
+
+const homePosition = new Vector3(-2.9, 6.25, 16.4);
+const homeTarget = new Vector3(0.37, 2.69, 0.49);
+const initialCamera = { position: homePosition.toArray(), near: 0.1, far: 70, fov: 42 };
+const studioShadows = { type: PCFShadowMap, autoUpdate: false, needsUpdate: true };
+
+export type CameraView = MonitorView | "reset" | "left" | "right" | "monitors" | "desk";
+
+const shots: Record<CameraView, [Vector3, Vector3]> = {
+  reset: [homePosition, homeTarget],
+  left: [new Vector3(-6.5, 6.55, 15.1), homeTarget],
+  right: [new Vector3(8, 6.5, 14.6), homeTarget],
+  monitors: [new Vector3(-1.3, 5.54, 10.48), new Vector3(0.68, 3.53, 0.28)],
+  desk: [new Vector3(3.62, 6.06, 10.7), new Vector3(0.74, 2.67, 0.69)],
+  work: [new Vector3(-3.05, 5.78, 10.8), new Vector3(-1.19, 3.38, 0.31)],
+  stack: [new Vector3(0.39, 5.1, 10.3), new Vector3(0.69, 3.53, 0.28)],
+  about: [new Vector3(4.55, 5.58, 11.25), new Vector3(2.16, 3.42, 0.31)],
+};
+type Pose = [Vector3, Vector3];
+
+const arrival: Pose = [new Vector3(-4.5, 7.0, 18.4), new Vector3(0.18, 2.7, 0.51)];
+const storyShots: Pose[] = [
+  shots.reset,
+  [new Vector3(-1.97, 6.21, 16.0), new Vector3(0.39, 2.84, 0.52)],
+  [new Vector3(-0.62, 6.13, 15.15), new Vector3(0.4, 2.91, 0.62)],
+  [new Vector3(0.22, 5.93, 14.6), new Vector3(0.31, 3.04, 0.47)],
+  [new Vector3(0.5, 5.9, 14.45), new Vector3(-0.22, 3.1, 0.4)],
+];
+const cameraPath = new CatmullRomCurve3(storyShots.map(([position]) => position));
+const targetPath = new CatmullRomCurve3(storyShots.map(([, target]) => target));
+const mobileOverview: Pose = [new Vector3(-2.45, 6.75, 16.85), new Vector3(0.4, 2.59, 0.45)];
+
+type CameraProps = {
+  command: { id: number; view: CameraView | "auto" };
+  reducedMotion: boolean;
+  intro: boolean;
+  skip: number;
+  onIntroEnd: () => void;
+  onMode: (mode: "auto" | "manual") => void;
+  onChapter: (chapter: number) => void;
+};
+
+type CameraAction = (view: CameraView | "auto" | "intro" | "drag" | "skip") => void;
+
+function CameraRig({
+  command,
+  reducedMotion,
+  intro,
+  skip,
+  onIntroEnd,
+  onMode,
+  onChapter,
+}: CameraProps) {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
+  const compact = size.width < 720;
+  const invalidate = useThree((state) => state.invalidate);
+  const controls = useRef<OrbitControlsImpl>(null);
+  const run = useRef<CameraAction | null>(null);
+  const played = useRef(false);
+  const manual = useRef(false);
+
+  useLayoutEffect(() => {
+    // The imperative Three camera owns the projection used by React Three Fiber.
+    // eslint-disable-next-line react-hooks/immutability
+    camera.zoom =
+      Math.min(1.55, (size.width / Math.max(1, size.height)) * (compact ? 0.88 : 0.853)) || 1;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, compact, size.width, size.height, invalidate]);
+
+  useLayoutEffect(() => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    const section = document.querySelector<HTMLElement>("[data-studio-story]");
+    const stage = section?.querySelector(".studio");
+    let driverTween: gsap.core.Tween | undefined;
+    let transition: gsap.core.Tween | undefined;
+    let authority: "auto" | "manual" | "intro" = manual.current ? "manual" : "auto";
+    let chapter = -1;
+    const motionQuery =
+      "(min-width: 1000px) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+    const automation = matchMedia(motionQuery);
+    const overview = compact ? mobileOverview : shots.reset;
+    const driver = { progress: 0 };
+    const position = new Vector3();
+    const target = new Vector3();
+    const blendPosition = new Vector3();
+    const blendTarget = new Vector3();
+
+    function place(nextPosition: Vector3, nextTarget: Vector3) {
+      camera.position.copy(nextPosition);
+      orbit!.target.copy(nextTarget);
+      orbit!.update();
+      invalidate();
+    }
+
+    function sampleStory(): Pose {
+      cameraPath.getPoint(driver.progress, position);
+      targetPath.getPoint(driver.progress, target);
+      const next = Math.min(4, Math.floor(driver.progress * 5));
+      if (chapter !== next) {
+        chapter = next;
+        onChapter(next);
+      }
+      stage?.setAttribute("data-story-frame", String(Math.round(driver.progress * 100)));
+      return [position, target];
+    }
+
+    function moveTo(getPose: () => Pose, duration: number, complete?: () => void) {
+      transition?.kill();
+      transition = undefined;
+      const from = camera.position.clone();
+      const fromTarget = orbit!.target.clone();
+      const tween = { mix: 0 };
+      const render = () => {
+        const [destination, aim] = getPose();
+        place(
+          blendPosition.lerpVectors(from, destination, tween.mix),
+          blendTarget.lerpVectors(fromTarget, aim, tween.mix),
+        );
+      };
+      if (reducedMotion || duration === 0) {
+        tween.mix = 1;
+        render();
+        complete?.();
+        return;
+      }
+      transition = gsap.to(tween, {
+        mix: 1,
+        duration,
+        ease: "power3.inOut",
+        onUpdate: render,
+        onComplete: () => {
+          transition = undefined;
+          complete?.();
+        },
+      });
+    }
+
+    if (!manual.current) place(...overview);
+    run.current = (view) => {
+      if (view === "auto") {
+        manual.current = false;
+        authority = "auto";
+        onMode("auto");
+        onIntroEnd();
+        moveTo(() => (automation.matches ? sampleStory() : overview), 0.52);
+      } else if (view === "intro") {
+        if (driver.progress > 0.025 || authority === "manual") {
+          onIntroEnd();
+          return;
+        }
+        authority = "intro";
+        place(...arrival);
+        moveTo(
+          () => overview,
+          1.07,
+          () => {
+            authority = "auto";
+            onIntroEnd();
+          },
+        );
+      } else if (view === "skip") {
+        manual.current = false;
+        authority = "auto";
+        onIntroEnd();
+        moveTo(() => (automation.matches ? sampleStory() : overview), 0);
+      } else {
+        manual.current = true;
+        authority = "manual";
+        onMode("manual");
+        onIntroEnd();
+        if (view === "drag") {
+          transition?.kill();
+          transition = undefined;
+        } else moveTo(() => (view === "reset" ? overview : shots[view]), 0.52);
+      }
+    };
+
+    const media = gsap.matchMedia();
+    let sizeObserver: ResizeObserver | undefined;
+    let raf = 0;
+    if (section && stage) {
+      gsap.registerPlugin(ScrollTrigger);
+      media.add(motionQuery, () => {
+        driverTween = gsap.to(driver, {
+          progress: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: () => `top top+=${document.querySelector(".site-header")?.clientHeight ?? 75}`,
+            end: () => `+=${Math.max(450, section.offsetHeight * 0.57)}`,
+            scrub: 0.28,
+            invalidateOnRefresh: true,
+          },
+          onUpdate() {
+            if (authority === "manual") return;
+            if (authority === "intro") {
+              if (driver.progress < 0.025) return;
+              authority = "auto";
+              onIntroEnd();
+              moveTo(sampleStory, 0.36);
+              return;
+            }
+            if (!transition) place(...sampleStory());
+          },
+        });
+        sizeObserver = new ResizeObserver(() => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => driverTween?.scrollTrigger?.refresh());
+        });
+        sizeObserver.observe(section);
+        return () => {
+          cancelAnimationFrame(raf);
+          sizeObserver?.disconnect();
+          driverTween?.scrollTrigger?.kill();
+          driverTween?.kill();
+          stage.removeAttribute("data-story-frame");
+        };
+      });
+    }
+    return () => {
+      run.current = null;
+      transition?.kill();
+      media.revert();
+    };
+  }, [camera, compact, invalidate, onChapter, onIntroEnd, onMode, reducedMotion]);
+
+  useEffect(() => {
+    if (intro && !played.current) {
+      played.current = true;
+      run.current?.("intro");
+    }
+  }, [intro]);
+  useEffect(() => {
+    if (command.id) run.current?.(command.view);
+  }, [command]);
+  useEffect(() => {
+    if (skip) run.current?.("skip");
+  }, [skip]);
+
+  return (
+    <OrbitControls
+      ref={controls}
+      target={homeTarget}
+      makeDefault
+      enablePan={false}
+      enableZoom={false}
+      enableDamping={false}
+      rotateSpeed={0.42}
+      minAzimuthAngle={-0.58}
+      maxAzimuthAngle={0.77}
+      minPolarAngle={1.06}
+      maxPolarAngle={1.47}
+      mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: undefined, RIGHT: undefined }}
+      touches={{ ONE: TOUCH.ROTATE, TWO: undefined }}
+      onStart={() => run.current?.("drag")}
+    />
+  );
+}
+
+export type StudioCanvasProps = CameraProps & {
+  lite: boolean;
+  low: boolean;
+  visible: boolean;
+  lamp: boolean;
+  tower: boolean;
+  typing: boolean;
+  onLamp: () => void;
+  onTower: () => void;
+  onTyping: () => void;
+  onMonitor: (view: MonitorView) => void;
+  onHint: (hint: string) => void;
+  onReady: () => void;
+  onFailure: () => void;
+};
+
+function Ready({ onReady, onFailure }: Pick<StudioCanvasProps, "onReady" | "onFailure">) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (event: Event) => {
+      event.preventDefault();
+      onFailure();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    const frame = requestAnimationFrame(onReady);
+    return () => {
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener("webglcontextlost", lost);
+    };
+  }, [gl, onReady, onFailure]);
+  return null;
+}
+
+function StudioReflections() {
+  const { gl, scene, invalidate } = useThree();
+  useEffect(() => {
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const reflection = generator.fromScene(room, 0.04, 0.1, 70);
+    room.dispose();
+    generator.dispose();
+    Object.assign(scene, { environment: reflection.texture, environmentIntensity: 0.31 });
+    invalidate();
+    return () => {
+      if (scene.environment === reflection.texture) Object.assign(scene, { environment: null });
+      reflection.dispose();
+    };
+  }, [gl, scene, invalidate]);
+  return null;
+}
+
+export default function StudioCanvas({
+  lite,
+  low,
+  visible,
+  lamp,
+  tower,
+  typing,
+  onLamp,
+  onTower,
+  onTyping,
+  onMonitor,
+  onHint,
+  onReady,
+  onFailure,
+  ...camera
+}: StudioCanvasProps) {
+  return (
+    <Canvas
+      camera={initialCamera}
+      dpr={low ? [1, 1.18] : lite ? [1, 1.3] : [1, 1.53]}
+      frameloop={visible ? "demand" : "never"}
+      shadows={lite ? false : studioShadows}
+      gl={{
+        alpha: true,
+        antialias: true,
+        powerPreference: lite ? "low-power" : "default",
+        preserveDrawingBuffer: false,
+      }}
+      style={{ touchAction: "pan-y" }}
+    >
+      <Suspense fallback={null}>
+        {!lite && <StudioReflections />}
+        <Workspace
+          lite={lite}
+          lamp={lamp}
+          tower={tower}
+          typing={typing}
+          onLamp={onLamp}
+          onTower={onTower}
+          onTyping={onTyping}
+          onMonitor={onMonitor}
+          onHint={onHint}
+        />
+        <CameraRig {...camera} />
+        <Ready onReady={onReady} onFailure={onFailure} />
+      </Suspense>
+    </Canvas>
+  );
+}

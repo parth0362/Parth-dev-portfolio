@@ -1,0 +1,285 @@
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+
+export function randomSequence(seed: number) {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function texture(
+  width: number,
+  height: number,
+  draw: (context: CanvasRenderingContext2D) => void,
+  color = true,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (context) draw(context);
+  const result = new CanvasTexture(canvas);
+  if (color) result.colorSpace = SRGBColorSpace;
+  return result;
+}
+
+export function surface(kind: "stone" | "wood" | "fabric" | "mesh") {
+  return texture(384, 256, (ctx) => {
+    const rand = randomSequence({ stone: 28, wood: 41, fabric: 8, mesh: 128 }[kind]);
+    const pixels = ctx.createImageData(384, 256);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 384; x++) {
+        const i = (y * 384 + x) * 4;
+        const noise = rand();
+        const clouds =
+          Math.sin(x * 0.048 + Math.sin(y * 0.04) * 1.8) * 6 + Math.sin(y * 0.08 + x * 0.027) * 5;
+        let value = 151 + noise * 36 + clouds;
+        if (kind === "wood") {
+          const drift = Math.sin(x / 34) * 3.5 + Math.sin(x / 79 + y / 40) * 5;
+          value =
+            160 +
+            noise * 10 +
+            Math.sin(y * 0.18 + drift) * 12 +
+            Math.sin(y * 0.65 + drift * 1.4) * 9 +
+            Math.sin(y * 1.4 + drift) * 5;
+        }
+        if (kind === "fabric")
+          value = 105 + noise * 53 + (x % 3 === 0 ? 21 : 0) + (y % 3 === 0 ? 15 : 0);
+        if (kind === "mesh") value = (x % 5 < 2 && y % 5 < 2 ? 40 : 178) + noise * 31;
+        pixels.data[i] = value;
+        pixels.data[i + 1] = value;
+        pixels.data[i + 2] = value;
+        pixels.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  });
+}
+
+export function lightTexture(tint = "174,112,255", shadow = false) {
+  return texture(128, 128, (ctx) => {
+    const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, `rgba(${tint}, ${shadow ? 0.9 : 0.77})`);
+    glow.addColorStop(0.26, `rgba(${tint}, ${shadow ? 0.64 : 0.48})`);
+    glow.addColorStop(0.59, `rgba(${tint}, ${shadow ? 0.25 : 0.16})`);
+    glow.addColorStop(1, `rgba(${tint}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 128, 128);
+  });
+}
+
+export const monogramPath =
+  "M9 14H39C62 14 57 45 36 45H13L7 71M61 14H76C99 14 94 45 73 45H56L50 71";
+
+export function monogramTexture() {
+  return texture(384, 320, (ctx) => {
+    ctx.translate(49, 38);
+    ctx.scale(3.05, 3.05);
+    const path = new Path2D(monogramPath);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 7.6;
+    ctx.strokeStyle = "#b87cff";
+    ctx.shadowColor = "#9f45ff";
+    ctx.shadowBlur = 35;
+    ctx.stroke(path);
+    ctx.shadowBlur = 15;
+    ctx.stroke(path);
+    ctx.lineWidth = 4.2;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#e6c5ff";
+    ctx.stroke(path);
+  });
+}
+
+export function landscape() {
+  return texture(320, 450, (ctx) => {
+    const rand = randomSequence(58);
+    const sky = ctx.createLinearGradient(0, 0, 0, 450);
+    sky.addColorStop(0, "#251839");
+    sky.addColorStop(0.46, "#8d619c");
+    sky.addColorStop(0.75, "#e7b0ca");
+    sky.addColorStop(1, "#2b1a44");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 320, 450);
+    const glow = ctx.createRadialGradient(225, 135, 1, 225, 135, 88);
+    glow.addColorStop(0, "#f8b6d17a");
+    glow.addColorStop(1, "#e0a9e900");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 320, 270);
+    ctx.beginPath();
+    ctx.arc(225, 135, 18, 0, Math.PI * 2);
+    ctx.fillStyle = "#edbad290";
+    ctx.fill();
+    for (let ridge = 0; ridge < 6; ridge++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 450);
+      const base = 224 + ridge * 36;
+      for (let x = 0; x <= 328; x += 5) {
+        const y =
+          base -
+          Math.sin((x + ridge * 36) / (53 - ridge * 3)) * (26 + ridge * 3) -
+          Math.sin((x + ridge * 13) / 19) * 8 -
+          rand() * (6 + ridge * 2);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(320, 450);
+      ctx.closePath();
+      ctx.fillStyle = ["#7c5b94", "#62477f", "#4f3969", "#38294f", "#251b3c", "#19142c"][ridge];
+      ctx.fill();
+    }
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = i % 2 ? "#ffffff10" : "#09031316";
+      ctx.fillRect(rand() * 320, rand() * 450, 1, 1);
+    }
+  });
+}
+
+export type MonitorView = "work" | "stack" | "about";
+
+export function monitorTexture(view: MonitorView, typing: boolean) {
+  return texture(768, 470, (ctx) => {
+    const random = randomSequence(13 + (view === "stack" ? 92 : 6));
+    const dark = ctx.createLinearGradient(0, 0, 768, 470);
+    dark.addColorStop(0, "#111321");
+    dark.addColorStop(1, "#241a3b");
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, 0, 768, 470);
+    ctx.fillStyle = "#302342";
+    ctx.fillRect(0, 0, 768, 34);
+    ["#e79da6", "#e5bf91", "#91cdb9"].forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(15 + i * 13, 16, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.font = "13px monospace";
+    ctx.fillStyle = "#c7b8da";
+    ctx.fillText(
+      view === "about"
+        ? "studio / overview"
+        : view === "work"
+          ? "workspace / projects.tsx"
+          : "workspace / stack.ts",
+      71,
+      21,
+    );
+    ctx.fillStyle = "#1d192b";
+    ctx.fillRect(0, 34, 107, 419);
+    ctx.font = "11px monospace";
+    for (let i = 0; i < 21; i++) {
+      ctx.fillStyle = i % 4 === 0 ? "#a995be" : "#655974";
+      ctx.fillText(
+        [
+          "⌄  src",
+          "   components",
+          "   app",
+          "   index.ts",
+          "   styles",
+          "   layout.tsx",
+          "   api",
+          "   workspace",
+        ][i % 8],
+        7 + (i % 2) * 5,
+        57 + i * 16,
+      );
+    }
+
+    if (view === "about") {
+      ctx.fillStyle = "#d2bbe9";
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillText("Studio overview", 133, 65);
+      ctx.fillStyle = "#2d2342";
+      ctx.fillRect(134, 82, 605, 250);
+      ctx.strokeStyle = "#41334f";
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(148, 106 + i * 33);
+        ctx.lineTo(727, 106 + i * 33);
+        ctx.stroke();
+      }
+      const points = [274, 251, 263, 218, 188, 237, 210, 158, 199, 133, 157];
+      const line = new Path2D();
+      line.moveTo(148, points[0]);
+      for (let i = 1; i < points.length; i++)
+        line.quadraticCurveTo(148 + (i - 0.45) * 57, points[i - 1], 148 + i * 57, points[i]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#c388ff";
+      ctx.stroke(line);
+      line.lineTo(718, 315);
+      line.lineTo(148, 315);
+      line.closePath();
+      const fill = ctx.createLinearGradient(0, 120, 0, 320);
+      fill.addColorStop(0, "#ac62ee8a");
+      fill.addColorStop(1, "#ac62ee05");
+      ctx.fillStyle = fill;
+      ctx.fill(line);
+      ["FULL-STACK", "PRODUCT", "AHMEDABAD"].forEach((label, i) => {
+        ctx.fillStyle = "#302640";
+        ctx.fillRect(133 + i * 202, 350, 185, 85);
+        ctx.fillStyle = "#ad91ca";
+        ctx.font = "13px monospace";
+        ctx.fillText(label, 149 + i * 202, 380);
+        ctx.fillStyle = "#6a4b88";
+        ctx.fillRect(149 + i * 202, 397, 119, 4);
+      });
+    } else {
+      const snippets = [
+        ["import ", "{ createWorkspace } ", "from ", '"./studio"'],
+        ["export ", "const ", "workspace ", "= { "],
+        ["  name: ", '"Beyond the Code",'],
+        ["  owner: ", '"Parth Panchal",'],
+        ["  location: ", '"Ahmedabad, India",'],
+        ["  async ", "initialize", "(context) {"],
+        ["    return ", "await ", "context", ".connect();"],
+        ["  },", " ", " ", " "],
+        ["  render", "({ scene, camera }) {"],
+        ["    const ", "environment ", "= ", "scene.setup();"],
+        ["    environment", ".configure", "({", " quality });"],
+        ["    return ", "camera", ".focus", "(environment);"],
+        ["  }", " ", " ", " "],
+        ["};", " ", " ", " "],
+      ];
+      const colors = ["#cb9be7", "#7ac8be", "#edc497", "#969cff", "#c4bdd8"];
+      ctx.font = "12px monospace";
+      for (let i = 0; i < 26; i++) {
+        const y = 55 + i * 15;
+        ctx.fillStyle = "#625971";
+        ctx.fillText(String(i + 1).padStart(2, " "), 118, y);
+        if (i === 18 && typing) {
+          ctx.fillStyle = "#7753a44f";
+          ctx.fillRect(143, y - 11, 585, 14);
+        }
+        const parts = snippets[(i + (view === "stack" ? 5 : 0)) % snippets.length];
+        let x = 149 + (i % 7 === 0 ? 26 : 0);
+        parts.forEach((part, index) => {
+          ctx.fillStyle = colors[(index + Math.floor(random() * 3)) % colors.length];
+          ctx.fillText(part, x, y);
+          x += ctx.measureText(part).width;
+        });
+        if (i === 18 && typing) {
+          ctx.fillStyle = "#e5c1ff";
+          ctx.fillRect(x + 2, y - 10, 2, 12);
+        }
+      }
+      for (let i = 0; i < 62; i++) {
+        ctx.fillStyle = colors[i % colors.length] + "58";
+        ctx.fillRect(674 + (i % 3) * 4, 49 + i * 2.1, random() * 38 + 5, 1);
+      }
+    }
+    ctx.fillStyle = "#513277";
+    ctx.fillRect(0, 452, 768, 18);
+    ctx.fillStyle = "#e1c8f8";
+    ctx.font = "10px monospace";
+    ctx.fillText("main  ·  workspace online", 12, 465);
+  });
+}
+
+export function tileTexture() {
+  const map = surface("stone");
+  map.wrapS = RepeatWrapping;
+  map.wrapT = RepeatWrapping;
+  map.repeat.set(3, 2);
+  return map;
+}
