@@ -1,6 +1,6 @@
 export const themeKey = "portfolio-theme";
 export const systemThemeQuery = "(prefers-color-scheme: light)";
-export const themeColors = { dark: "#09090d", light: "#f3f2ee" } as const;
+export const themeColors = { dark: "#090b0d", light: "#f5f2ec" } as const;
 const studioPreviews = {
   dark: "/studio-preview.webp",
   light: "/studio-preview-daylight.webp",
@@ -10,7 +10,7 @@ export type Theme = (typeof themes)[number];
 export type ResolvedTheme = keyof typeof themeColors;
 
 export const themeNames = { dark: "Dark", light: "Light", system: "System" } as const;
-export const studioNames = { dark: "Midnight Studio", light: "Daylight Studio" } as const;
+export const studioNames = { dark: "Carbon Studio", light: "Porcelain Studio" } as const;
 
 // This runs in the document head on every full load, before the first paint.
 export const themeBootstrap = `(() => {

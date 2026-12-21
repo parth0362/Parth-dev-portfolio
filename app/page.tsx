@@ -23,6 +23,8 @@ import { Monogram } from "@/components/brand";
 import { ProjectVisual } from "@/components/project-visual";
 import { Reveals } from "@/components/reveals";
 import { Stack } from "@/components/stack";
+import { ProjectPreview } from "@/components/project-preview";
+import { caseStudies } from "@/lib/case-studies";
 import { Studio } from "@/components/studio/studio";
 import { experience, personal, projects } from "@/lib/portfolio";
 import { publicSiteUrl } from "@/lib/site";
@@ -103,7 +105,13 @@ export default function Home() {
             </a>
           </div>
 
-          <Studio />
+          <Studio
+            previews={projects.map(({ slug, name }) => ({
+              slug,
+              name,
+              flow: caseStudies[slug].workflow,
+            }))}
+          />
         </section>
 
         <section className="selected-work" data-light="work" id="work" aria-labelledby="work-title">
@@ -161,6 +169,13 @@ export default function Home() {
                       Visit website <ArrowUpRight size={16} aria-hidden="true" />
                     </a>
                   </div>
+                  <ProjectPreview
+                    project={{
+                      slug: project.slug,
+                      name: project.name,
+                      flow: caseStudies[project.slug].workflow,
+                    }}
+                  />
                 </div>
               </article>
             ))}

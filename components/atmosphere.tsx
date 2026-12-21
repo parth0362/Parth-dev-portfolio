@@ -5,18 +5,18 @@ import { useEffect, useRef } from "react";
 import { useGraphics } from "./graphics";
 
 const colors = {
-  studio: [108, 73, 119],
-  work: [114, 94, 145],
-  experience: [77, 111, 116],
-  architecture: [89, 76, 132],
-  stack: [97, 77, 141],
-  lab: [64, 121, 111],
-  about: [121, 89, 119],
-  contact: [150, 91, 107],
-  study: [104, 86, 132],
-  violet: [151, 103, 93],
-  plum: [112, 94, 164],
-  sage: [74, 116, 94],
+  studio: [144, 113, 76],
+  work: [136, 105, 88],
+  experience: [86, 112, 110],
+  architecture: [100, 115, 116],
+  stack: [102, 120, 129],
+  lab: [76, 111, 99],
+  about: [115, 110, 100],
+  contact: [151, 108, 70],
+  study: [114, 106, 94],
+  clay: [151, 103, 93],
+  clinic: [124, 108, 143],
+  sage: [87, 120, 102],
   umber: [149, 108, 77],
 };
 

@@ -6,11 +6,16 @@ import { ArrowUpRight, Check, Command, Search, X } from "lucide-react";
 import { personal, projects } from "@/lib/portfolio";
 import { themeNames, type Theme } from "@/lib/theme";
 import { useTheme } from "./theme";
+import { openStudio, openTerminal } from "./portfolio-tools";
 
-type Destination = { label: string } & ({ href: string } | { theme: Theme });
+type Tool = "terminal" | "studio" | "lighting";
+type Destination = { label: string } & ({ href: string } | { theme: Theme } | { tool: Tool });
 
 const destinations: Destination[] = [
   { label: "Home", href: "/" },
+  { label: "Explore Studio", tool: "studio" },
+  { label: "Open Developer Terminal", tool: "terminal" },
+  { label: "Change Studio Lighting", tool: "lighting" },
   { label: "Selected work", href: "/#work" },
   { label: "Professional experience", href: "/#experience" },
   { label: "Engineering approach", href: "/#architecture" },
@@ -57,7 +62,7 @@ export function QuickNavigation() {
         event.key.toLowerCase() !== "k"
       )
         return;
-      if (document.querySelector("dialog[open]") && !dialog.current?.open) return;
+      if (document.querySelector("dialog:modal") && !dialog.current?.open) return;
       event.preventDefault();
       if (dialog.current?.open) dialog.current.close();
       else open();
@@ -82,7 +87,10 @@ export function QuickNavigation() {
         ref={dialog}
         className="quick-dialog"
         aria-labelledby="quick-nav-title"
-        onClose={() => opener.current?.focus({ preventScroll: true })}
+        onClose={() => {
+          if (!document.querySelector("dialog:modal"))
+            opener.current?.focus({ preventScroll: true });
+        }}
       >
         <div className="quick-head">
           <h2 id="quick-nav-title">Go to</h2>
@@ -128,20 +136,24 @@ export function QuickNavigation() {
                 }
               }}
             >
-              {"theme" in item ? (
+              {"theme" in item || "tool" in item ? (
                 <button
                   type="button"
                   ref={(node) => {
                     items.current[index] = node;
                   }}
-                  aria-pressed={preference === item.theme}
+                  aria-pressed={"theme" in item ? preference === item.theme : undefined}
                   onClick={() => {
-                    setPreference(item.theme);
                     dialog.current?.close();
+                    if ("theme" in item) setPreference(item.theme);
+                    else if (item.tool === "terminal") openTerminal(opener.current);
+                    else openStudio(item.tool === "studio" ? "explore" : "lighting");
                   }}
                 >
                   {item.label}
-                  {preference === item.theme && <Check size={15} aria-hidden="true" />}
+                  {"theme" in item && preference === item.theme && (
+                    <Check size={15} aria-hidden="true" />
+                  )}
                 </button>
               ) : (
                 <Link

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { useTheme } from "../theme";
+import type { LightingPreset } from "@/lib/studio";
 import {
   BufferGeometry,
   CatmullRomCurve3,
@@ -62,33 +62,33 @@ function createMaterials() {
     return new MeshBasicMaterial({ color, toneMapped: false });
   }
   const materials = {
-    wall: standard("#777181", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.027 }),
-    column: standard("#3e3b48", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.03 }),
-    floor: standard("#77717b", { map: textures.tiles, bumpMap: textures.tiles, bumpScale: 0.012 }),
-    graphite: standard("#292731", { metalness: 0.26, roughness: 0.42 }),
-    edge: standard("#4a4759", { metalness: 0.33, roughness: 0.34 }),
-    dark: standard("#1a1820", { metalness: 0.18 }),
-    rubber: standard("#17161b", { roughness: 0.94 }),
-    steel: standard("#6e6974", { metalness: 0.58, roughness: 0.32 }),
-    desk: standard("#a87552", {
+    wall: standard("#777776", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.027 }),
+    column: standard("#3a3f42", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.03 }),
+    floor: standard("#6c6c68", { map: textures.tiles, bumpMap: textures.tiles, bumpScale: 0.012 }),
+    graphite: standard("#272b2e", { metalness: 0.26, roughness: 0.42 }),
+    edge: standard("#4a5055", { metalness: 0.33, roughness: 0.34 }),
+    dark: standard("#161a1d", { metalness: 0.18 }),
+    rubber: standard("#171a1a", { roughness: 0.94 }),
+    steel: standard("#798083", { metalness: 0.58, roughness: 0.32 }),
+    desk: standard("#865834", {
       map: textures.wood,
       bumpMap: textures.wood,
       bumpScale: 0.025,
       roughness: 0.55,
     }),
-    shelf: standard("#685043", { map: textures.wood, bumpMap: textures.wood, bumpScale: 0.02 }),
-    rug: standard("#716977", {
+    shelf: standard("#5d4736", { map: textures.wood, bumpMap: textures.wood, bumpScale: 0.02 }),
+    rug: standard("#5e604e", {
       map: textures.fabric,
       bumpMap: textures.fabric,
       bumpScale: 0.032,
       roughness: 0.99,
     }),
-    cloth: standard("#5b5861", {
+    cloth: standard("#585b59", {
       map: textures.fabric,
       bumpMap: textures.fabric,
       bumpScale: 0.023,
     }),
-    mesh: standard("#6d6874", { map: textures.mesh, bumpMap: textures.mesh, bumpScale: 0.02 }),
+    mesh: standard("#626b6b", { map: textures.mesh, bumpMap: textures.mesh, bumpScale: 0.02 }),
     paper: standard("#ad9b87"),
     brass: standard("#9d713d", { metalness: 0.47, roughness: 0.46 }),
     pot: standard("#91816c", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.026 }),
@@ -96,10 +96,10 @@ function createMaterials() {
     foliage: standard("#d1d3b0", { side: DoubleSide, roughness: 0.51, metalness: 0.06 }),
     stem: standard("#58632e"),
     assorted: standard("#fff"),
-    violet: emission("#bc8fff"),
-    dimViolet: emission("#7f53c1"),
+    accentLed: emission("#dfae70"),
+    dimLed: emission("#956b42"),
     amber: emission("#ffd6ac"),
-    print: new MeshBasicMaterial({ map: textures.print, color: "#d3bdda" }),
+    print: new MeshBasicMaterial({ map: textures.print, color: "#d4c5b4" }),
     mark: new MeshBasicMaterial({
       map: textures.mark,
       transparent: true,
@@ -113,9 +113,11 @@ function createMaterials() {
 export type Kit = ReturnType<typeof createMaterials>;
 
 type Interactive = {
+  preset: LightingPreset;
   lamp: boolean;
   tower: boolean;
   typing: boolean;
+  immersive: boolean;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
@@ -300,7 +302,7 @@ function Plant({
   );
 }
 
-const bookColors = ["#494752", "#c0a895", "#5f4843", "#354040", "#7c635e", "#a29688", "#434152"];
+const bookColors = ["#484d4c", "#c0a895", "#5f4843", "#354040", "#7c635e", "#a29688", "#42494b"];
 
 function Books({ kit, position, count = 7 }: { kit: Kit; position: Vec; count?: number }) {
   const { materials: m } = kit;
@@ -371,13 +373,13 @@ function Wall({ kit, lite }: { kit: Kit; lite: boolean }) {
       <Block
         size={[8.11, 0.037, 0.035]}
         position={[1.47, 5.81, -1.467]}
-        material={m.violet}
+        material={m.accentLed}
         shadow={false}
       />
       <Block
         size={[8.05, 0.046, 0.041]}
         position={[1.41, 0.15, -1.51]}
-        material={m.dimViolet}
+        material={m.dimLed}
         shadow={false}
       />
       <Glow texture={t.glow} position={[1.48, 5.51, -1.719]} size={[9.6, 1.55]} opacity={0.66} />
@@ -395,7 +397,7 @@ function Wall({ kit, lite }: { kit: Kit; lite: boolean }) {
       <Block
         size={[0.038, 5.51, 0.034]}
         position={[5.39, 2.99, -1.52]}
-        material={m.dimViolet}
+        material={m.dimLed}
         radius={0.009}
         shadow={false}
       />
@@ -496,7 +498,7 @@ function Wall({ kit, lite }: { kit: Kit; lite: boolean }) {
       <Block
         size={[0.32, 0.36, 0.31]}
         position={[-3.46, 2.29, -0.92]}
-        material={m.violet}
+        material={m.accentLed}
         radius={0.045}
         shadow={false}
       />
@@ -564,14 +566,14 @@ function Platform({ kit }: { kit: Kit }) {
       <Block
         size={[12.29, 0.02, 0.04]}
         position={[0.4, -0.416, 3.69]}
-        material={m.violet}
+        material={m.accentLed}
         radius={0.008}
         shadow={false}
       />
       <Block
         size={[0.036, 0.02, 5.7]}
         position={[6.68, -0.416, 0.65]}
-        material={m.violet}
+        material={m.accentLed}
         radius={0.007}
         shadow={false}
       />
@@ -618,7 +620,7 @@ function Monitor({
 }) {
   const { materials: m } = kit;
   const typing = view === "stack" && actions.typing;
-  const { resolved } = useTheme();
+  const resolved = actions.preset === "midnight" || actions.preset === "golden" ? "dark" : "light";
   const invalidate = useThree((state) => state.invalidate);
   const [screen] = useState(createMonitorTexture);
   useLayoutEffect(() => {
@@ -651,7 +653,7 @@ function Monitor({
       <Block
         size={[0.055, 0.01, 0.008]}
         position={[width / 2 - 0.13, -height / 2 + 0.036, 0.107]}
-        material={m.dimViolet}
+        material={m.dimLed}
         shadow={false}
       />
       <Block
@@ -691,7 +693,7 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
         items.push({
           position: [x, 0.07, row * 0.1 - 0.2],
           size: [space ? 0.54 : 0.093, 0.044, 0.083],
-          color: i === 0 || i === 14 ? "#62536e" : row === 0 ? "#73657e" : "#403747",
+          color: i === 0 || i === 14 ? "#6e5e4d" : row === 0 ? "#71797c" : "#343b3e",
         });
       }
     }
@@ -701,7 +703,13 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
     <group
       position={[0.55, 2.496, 1.024]}
       rotation={[0, -0.057, 0]}
-      {...hit(actions.onTyping, "Keyboard · toggle coding activity", actions.onHint)}
+      {...hit(
+        actions.onTyping,
+        actions.immersive
+          ? "Keyboard · open developer terminal"
+          : "Keyboard · toggle coding activity",
+        actions.onHint,
+      )}
     >
       <Block
         size={[1.89, 0.086, 0.59]}
@@ -712,7 +720,7 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
       <Block
         size={[1.7, 0.02, 0.48]}
         position={[0, 0.053, 0]}
-        material={actions.typing ? m.violet : m.dimViolet}
+        material={actions.typing ? m.accentLed : m.dimLed}
         radius={0.012}
         shadow={false}
       />
@@ -804,7 +812,7 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
       <Block
         size={[0.015, 0.113, 0.5]}
         position={[0.493, 0.5, 0.07]}
-        material={actions.tower ? m.dimViolet : m.dark}
+        material={actions.tower ? m.dimLed : m.dark}
         radius={0.008}
       />
       {[-0.49, 0, 0.49].map((y) => (
@@ -812,7 +820,7 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
           <mesh material={m.graphite} rotation={fanRotation}>
             <cylinderGeometry args={[0.215, 0.215, 0.035, 24]} />
           </mesh>
-          <mesh position={[0, 0, 0.031]} material={actions.tower ? m.violet : m.edge}>
+          <mesh position={[0, 0, 0.031]} material={actions.tower ? m.accentLed : m.edge}>
             <torusGeometry args={[0.194, 0.013, 9, 32]} />
           </mesh>
           <mesh position={[0, 0, 0.032]} material={m.steel}>
@@ -838,7 +846,7 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
       <Block
         size={[0.13, 0.021, 0.098]}
         position={[0.28, 0.934, 0.24]}
-        material={actions.tower ? m.violet : m.edge}
+        material={actions.tower ? m.accentLed : m.edge}
         radius={0.009}
         shadow={false}
       />
@@ -1041,7 +1049,7 @@ function NearfieldSpeaker({
       <Block
         size={[0.016, 0.012, 0.01]}
         position={[-0.11, 0.11, 0.178]}
-        material={m.dimViolet}
+        material={m.dimLed}
         shadow={false}
       />
     </group>
@@ -1267,13 +1275,14 @@ export function Workspace({
         {actions.typing && (
           <mesh position={[0.54, 2.574, 1.32]}>
             <boxGeometry args={[0.59, 0.018, 0.026]} />
-            <primitive object={kit.materials.violet} attach="material" />
+            <primitive object={kit.materials.accentLed} attach="material" />
           </mesh>
         )}
       </group>
       <StudioLighting
         kit={kit}
         furniture={furniture}
+        preset={actions.preset}
         lite={lite}
         performanceMode={performanceMode}
         reducedMotion={reducedMotion}

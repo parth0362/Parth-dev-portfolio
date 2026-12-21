@@ -17,23 +17,23 @@ const positions: Position[] = [
 ];
 const architecturePalette = {
   dark: {
-    accents: ["#d2c2ff", "#9ebdfb", "#c2a9f1", "#92d4c7", "#edc498", "#9fb5cb"],
-    connection: "#5d638a",
-    base: "#334058",
-    surface: "#263147",
-    panel: "#252941",
-    window: "#6f729f",
+    accents: ["#e7bd84", "#a5c8e0", "#dbc7a8", "#92d4c7", "#edc498", "#9fb5cb"],
+    connection: "#75878d",
+    base: "#30383b",
+    surface: "#272e31",
+    panel: "#283033",
+    window: "#70878d",
     terminal: "#4a6171",
-    server: "#58627d",
+    server: "#66777c",
     metal: 0.28,
   },
   light: {
-    accents: ["#67499f", "#3b6faa", "#7650a0", "#377d70", "#a06c39", "#58758d"],
-    connection: "#695b81",
-    base: "#a6a9b9",
-    surface: "#d0cfdb",
-    panel: "#dfdbea",
-    window: "#9185ab",
+    accents: ["#78522d", "#3b6faa", "#806851", "#377d70", "#a06c39", "#58758d"],
+    connection: "#6f7775",
+    base: "#a5aaa7",
+    surface: "#d0d4cf",
+    panel: "#e1e8e3",
+    window: "#8ea0a0",
     terminal: "#8aa3ae",
     server: "#acb9c7",
     metal: 0.12,
@@ -241,7 +241,7 @@ export function ArchitectureScene({
 
   return (
     <group rotation={[0.11, -0.26, -0.07]} position={[0, -0.13, 0]}>
-      <gridHelper position={[-0.07, -1.52, 0]} args={[5.2, 18, "#384357", "#2b2d40"]} />
+      <gridHelper position={[-0.07, -1.52, 0]} args={[5.2, 18, "#707b7d", "#555f5e"]} />
       {segments.map(([start, end], i) => (
         <Bar key={i} start={start} end={end} color={palette.connection} />
       ))}

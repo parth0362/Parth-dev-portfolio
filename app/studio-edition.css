@@ -78,7 +78,7 @@
   background:
     radial-gradient(
       ellipse at 59% 51%,
-      color-mix(in srgb, var(--wash-violet) 41%, transparent),
+      color-mix(in srgb, var(--wash-bronze) 41%, transparent),
       transparent 64%
     ),
     repeating-radial-gradient(
@@ -358,7 +358,7 @@
   aspect-ratio: 1.75;
   background: radial-gradient(
     ellipse at 46% 51%,
-    color-mix(in srgb, var(--wash-violet) 44%, transparent),
+    color-mix(in srgb, var(--wash-bronze) 44%, transparent),
     transparent 69%
   );
 }

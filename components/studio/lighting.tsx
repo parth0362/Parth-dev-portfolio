@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import {
   Color,
+  Vector3,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -10,44 +11,129 @@ import {
   Mesh,
   MeshBasicMaterial,
 } from "three";
-import { useTheme } from "../theme";
+import { lightingPresets, type LightingPreset } from "@/lib/studio";
 import type { Kit } from "./set";
 
+// Each row is [sRGB light color, intensity] in sunrise, daylight, golden-hour and midnight order.
 const lights = {
-  sky: { dark: ["#c6d1e6", 0.85], light: ["#e6efff", 1.75] },
-  key: { dark: ["#fff0dc", 2.73], light: ["#fff3dc", 3.22] },
-  rim: { dark: ["#afc1e7", 1.44], light: ["#cedceb", 0.86] },
-  wall: { dark: ["#ae90e5", 13.5], light: ["#c8b4e4", 0.9] },
-  side: { dark: ["#9a91d9", 6.5], light: ["#c8d7ee", 0.7] },
-  shelfUpper: { dark: ["#ffbb74", 5.3], light: ["#ffdfb3", 0.8] },
-  shelfLower: { dark: ["#ffc18b", 4.4], light: ["#ffdfb3", 0.65] },
-  tower: { dark: ["#a25aff", 3.9], light: ["#8966c9", 0.42] },
-  lamp: { dark: ["#ffd09b", 10], light: ["#ffe3bf", 5.5] },
+  sky: [
+    ["#dee4e5", 1.3],
+    ["#e9f0f4", 1.75],
+    ["#d7dde1", 1.05],
+    ["#bbcbd3", 0.68],
+  ],
+  key: [
+    ["#ffdfb0", 3.45],
+    ["#fff3df", 3.3],
+    ["#ffbc77", 3.75],
+    ["#f8e6cc", 1.96],
+  ],
+  rim: [
+    ["#c3d6e7", 1.1],
+    ["#d9e6ee", 0.85],
+    ["#95b1c8", 1.4],
+    ["#a8bfdb", 1.45],
+  ],
+  wall: [
+    ["#ffd9a3", 1.6],
+    ["#f4dfbf", 0.75],
+    ["#eaa969", 3.2],
+    ["#e8ad63", 7.4],
+  ],
+  side: [
+    ["#c5d5dd", 1.1],
+    ["#d2e0e7", 0.5],
+    ["#b6c0c9", 2],
+    ["#a6bccb", 3.1],
+  ],
+  shelfUpper: [
+    ["#ffd4a0", 1.2],
+    ["#ffdfb3", 0.6],
+    ["#fbc28d", 2.3],
+    ["#ffc389", 3.8],
+  ],
+  shelfLower: [
+    ["#ffd4a0", 1.1],
+    ["#ffdfb3", 0.5],
+    ["#fbc28d", 2.1],
+    ["#ffc389", 3.3],
+  ],
+  tower: [
+    ["#ecca99", 0.7],
+    ["#dfc7a8", 0.3],
+    ["#eda45e", 1.3],
+    ["#e9ae67", 2.6],
+  ],
+  lamp: [
+    ["#ffe0b8", 5.4],
+    ["#ffe6c4", 4.8],
+    ["#ffd097", 7],
+    ["#ffd09b", 9.3],
+  ],
 } as const;
 
+const environments = [
+  {
+    ground: "#aa9580",
+    material: 0.73,
+    shadow: 0.82,
+    reflection: 0.43,
+    led: 0.24,
+    key: [-6, 6.4, 6.8],
+  },
+  {
+    ground: "#b5a894",
+    material: 1,
+    shadow: 0.7,
+    reflection: 0.53,
+    led: 0.1,
+    key: [-4.3, 8.4, 7.2],
+  },
+  {
+    ground: "#8b725e",
+    material: 0.36,
+    shadow: 0.91,
+    reflection: 0.47,
+    led: 0.35,
+    key: [3.7, 5.8, 6.8],
+  },
+  {
+    ground: "#584d41",
+    material: 0,
+    shadow: 0.98,
+    reflection: 0.3,
+    led: 0.75,
+    key: [-4.3, 8.4, 7.2],
+  },
+].map((environment) => ({
+  ...environment,
+  ground: new Color(environment.ground),
+  key: new Vector3(...environment.key),
+}));
+
 const daylightMaterials = {
-  wall: "#d9ccbc",
-  column: "#b3a9a3",
-  floor: "#bcb4a8",
-  graphite: "#65656b",
-  edge: "#9e9ca7",
-  steel: "#bdbec8",
-  desk: "#d4aa80",
-  shelf: "#ae8565",
-  rug: "#a19a9a",
-  violet: "#9984b3",
-  dimViolet: "#82718f",
+  wall: "#d8ccbc",
+  column: "#b1aaa1",
+  floor: "#bfb7a9",
+  graphite: "#686d70",
+  edge: "#a2a6a7",
+  steel: "#c3c5c5",
+  desk: "#d6ac81",
+  shelf: "#af8c6b",
+  rug: "#a3a099",
+  accentLed: "#b8a17b",
+  dimLed: "#8d7960",
   amber: "#dcb992",
-  mark: "#8983a2",
-  print: "#f7e9d9",
+  mark: "#85715b",
+  print: "#eee5d8",
 } satisfies Partial<Record<keyof Kit["materials"], string>>;
 
-const ground = { dark: new Color("#654c49"), light: new Color("#b0a28f") };
 const duration = 720;
 
 export function StudioLighting({
   kit,
   furniture,
+  preset,
   lite,
   performanceMode,
   reducedMotion,
@@ -56,15 +142,15 @@ export function StudioLighting({
 }: {
   kit: Kit;
   furniture: RefObject<Group | null>;
+  preset: LightingPreset;
   lite: boolean;
   performanceMode: boolean;
   reducedMotion: boolean;
   tower: boolean;
   lamp: boolean;
 }) {
-  const { resolved } = useTheme();
   const rig = useRef<Group>(null);
-  const { scene, invalidate } = useThree();
+  const { gl, scene, invalidate } = useThree();
   const materials = useMemo(
     () =>
       Object.entries(daylightMaterials).map(([name, color]) => {
@@ -75,22 +161,18 @@ export function StudioLighting({
   );
   const lighting = useMemo(
     () =>
-      Object.entries(lights).map(([name, { dark, light }]) => ({
+      Object.entries(lights).map(([name, values]) => ({
         name,
-        from: new Color(dark[0]),
-        to: new Color(light[0]),
-        night: dark[1],
-        day: light[1],
+        values: values.map(([color, intensity]) => ({ color: new Color(color), intensity })),
       })),
     [],
   );
-  const transition = useRef({
-    rendered: 0,
-    from: 0,
-    to: 0,
+  const blend = useRef({
+    rendered: [0, 0, 0, 1],
+    from: [0, 0, 0, 1],
+    to: -1,
     start: 0,
     duration: 0,
-    initialized: false,
   });
   const live = useRef<{
     sources: Array<{ light: Light; config: (typeof lighting)[number] }>;
@@ -100,28 +182,45 @@ export function StudioLighting({
   } | null>(null);
 
   const paint = useCallback(
-    (amount: number) => {
+    (settled: boolean) => {
       const nodes = live.current;
       if (!nodes) return;
       const { sources, glows, sky, key } = nodes;
+      const weights = blend.current.rendered;
+      const mix = (read: (index: number) => number) =>
+        weights.reduce((sum, weight, index) => sum + weight * read(index), 0);
+      const shade = (color: Color, read: (index: number) => Color) =>
+        color.setRGB(
+          mix((i) => read(i).r),
+          mix((i) => read(i).g),
+          mix((i) => read(i).b),
+        );
       for (const { light, config } of sources) {
         const active = config.name === "tower" ? tower : config.name === "lamp" ? lamp : true;
-        light.color.lerpColors(config.from, config.to, amount);
-        const night = config.night + (lite && config.name === "sky" ? 0.17 : 0);
-        light.intensity = active ? MathUtils.lerp(night, config.day, amount) : 0;
+        shade(light.color, (i) => config.values[i].color);
+        const fill = lite && config.name === "sky" ? 0.17 : 0;
+        light.intensity = active ? mix((i) => config.values[i].intensity) + fill : 0;
       }
-      sky.groundColor.lerpColors(ground.dark, ground.light, amount);
-      key.shadow.intensity = MathUtils.lerp(1, 0.74, amount);
-      Object.assign(scene, { environmentIntensity: MathUtils.lerp(0.31, 0.51, amount) });
+      shade(sky.groundColor, (i) => environments[i].ground);
+      key.shadow.intensity = mix((i) => environments[i].shadow);
+      // Keep the existing shadow texture during the blend. Reproject it once when the light settles.
+      if (settled && !key.position.equals(environments[blend.current.to].key)) {
+        key.position.copy(environments[blend.current.to].key);
+        key.shadow.needsUpdate = true;
+        Object.assign(gl.shadowMap, { needsUpdate: true });
+      }
+      Object.assign(scene, { environmentIntensity: mix((i) => environments[i].reflection) });
+      const daylight = mix((i) => environments[i].material);
       for (const { material, dark, light } of materials) {
-        material.color.lerpColors(dark, light, amount);
+        material.color.lerpColors(dark, light, daylight);
       }
-      Object.assign(kit.materials.steel, { roughness: MathUtils.lerp(0.32, 0.47, amount) });
+      Object.assign(kit.materials.steel, { roughness: MathUtils.lerp(0.36, 0.48, daylight) });
+      const emissive = mix((i) => environments[i].led);
       for (const material of glows) {
-        material.opacity = material.userData.studioOpacity * MathUtils.lerp(1, 0.16, amount);
+        material.opacity = material.userData.studioOpacity * emissive;
       }
     },
-    [kit.materials.steel, lamp, lite, materials, scene, tower],
+    [gl, kit.materials.steel, lamp, lite, materials, scene, tower],
   );
 
   useLayoutEffect(() => {
@@ -147,28 +246,35 @@ export function StudioLighting({
   }, [furniture, kit, lamp, tower, lighting]);
 
   useLayoutEffect(() => {
-    const motion = transition.current;
-    const next = resolved === "light" ? 1 : 0;
-    if (!motion.initialized || reducedMotion || performanceMode) {
-      motion.initialized = true;
-      motion.rendered = motion.to = next;
+    const motion = blend.current;
+    const next = lightingPresets.indexOf(preset);
+    if (motion.to < 0 || reducedMotion || performanceMode) {
+      motion.to = next;
+      motion.rendered = lightingPresets.map((_, i) => Number(i === next));
       motion.duration = 0;
     } else if (motion.to !== next) {
-      motion.from = motion.rendered;
+      motion.from = [...motion.rendered];
       motion.to = next;
       motion.duration = lite ? 480 : duration;
       motion.start = performance.now();
     }
-    paint(motion.rendered);
+    paint(!motion.duration);
     invalidate();
-  }, [resolved, reducedMotion, performanceMode, lite, invalidate, paint]);
+  }, [preset, reducedMotion, performanceMode, lite, invalidate, paint]);
 
   useFrame(() => {
-    const motion = transition.current;
+    const motion = blend.current;
     if (!motion.duration) return;
     const progress = Math.min(1, (performance.now() - motion.start) / motion.duration);
-    motion.rendered = MathUtils.lerp(motion.from, motion.to, MathUtils.smoothstep(progress, 0, 1));
-    paint(motion.rendered);
+    const eased = MathUtils.smoothstep(progress, 0, 1);
+    motion.rendered.forEach((_, index) => {
+      motion.rendered[index] = MathUtils.lerp(
+        motion.from[index],
+        Number(index === motion.to),
+        eased,
+      );
+    });
+    paint(progress === 1);
     if (progress === 1) motion.duration = 0;
     else invalidate();
   });

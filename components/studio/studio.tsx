@@ -1,8 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronDown, Mouse, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, Expand, Mouse, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { openTerminal } from "@/components/portfolio-tools";
+import { type PreviewProject, StudioProjectPreview } from "@/components/project-preview";
+import { ThemeControl } from "@/components/theme-control";
+import { useTheme } from "@/components/theme";
+import { lightingNames, lightingPresets, themeLighting, type LightingPreset } from "@/lib/studio";
 import { Monogram } from "@/components/brand";
 import { GraphicsControl, useGraphics } from "@/components/graphics";
 import { SceneBoundary, supportsWebGL } from "@/components/webgl";
@@ -16,7 +22,19 @@ const monitorLinks: { view: MonitorView; title: string }[] = [
   { view: "about", title: "About me" },
 ];
 
-export function Studio() {
+export function Studio({ previews }: { previews: PreviewProject[] }) {
+  const shell = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const explore = useRef<HTMLButtonElement>(null);
+  const exit = useRef<HTMLButtonElement>(null);
+  const projectsPanel = useRef<HTMLHeadingElement>(null);
+  const origin = useRef<{ top: number; focus: HTMLElement | null } | null>(null);
+  const title = useId();
+  const [immersive, setImmersive] = useState(false);
+  const [exhibit, setExhibit] = useState<MonitorView | null>(null);
+  const [lighting, setLighting] = useState<LightingPreset | "theme">("theme");
+  const { resolved } = useTheme();
+  const preset = lighting === "theme" ? themeLighting[resolved] : lighting;
   const display = useRef<HTMLDivElement>(null);
   const actionsMenu = useRef<HTMLDetailsElement>(null);
   const monitorTimer = useRef<number | undefined>(undefined);
@@ -45,6 +63,78 @@ export function Studio() {
   const changeLamp = useCallback(() => setLamp((on) => !on), []);
   const changeTower = useCallback(() => setTower((on) => !on), []);
   const changeTyping = useCallback(() => setTyping((on) => !on), []);
+
+  const enter = useCallback(
+    (showLighting = false) => {
+      const frame = dialog.current;
+      if (!frame) return;
+      if (!frame.matches(":modal")) {
+        const active = document.activeElement;
+        origin.current = {
+          top: scrollY,
+          focus:
+            active instanceof HTMLElement &&
+            active !== document.body &&
+            !active.closest("dialog:not(.studio-shell)")
+              ? active
+              : explore.current,
+        };
+        shell.current?.style.setProperty("--studio-reserved", `${frame.offsetHeight}px`);
+        frame.close();
+        frame.showModal();
+        setImmersive(true);
+        endIntro();
+        clearTimeout(monitorTimer.current);
+        setCommand((previous) => ({ id: previous.id + 1, view: "reset" }));
+      }
+      if (showLighting && actionsMenu.current) actionsMenu.current.open = true;
+    },
+    [endIntro],
+  );
+
+  function leave() {
+    const frame = dialog.current;
+    const original = origin.current;
+    if (!frame || !original) return;
+    origin.current = null;
+    frame.close();
+    frame.show();
+    shell.current?.style.removeProperty("--studio-reserved");
+    setImmersive(false);
+    setExhibit(null);
+    if (actionsMenu.current) actionsMenu.current.open = false;
+    requestAnimationFrame(() => {
+      if (dialog.current?.matches(":modal")) return;
+      window.scrollTo({ top: original.top, behavior: "instant" });
+      if (!document.querySelector("dialog:modal")) {
+        original.focus?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  useEffect(() => {
+    const launch = (event: Event) => enter((event as CustomEvent<string>).detail === "lighting");
+    window.addEventListener("portfolio:studio", launch);
+    const initial = requestAnimationFrame(() => {
+      const hash = location.hash;
+      if (hash === "#explore-studio" || hash === "#studio-lighting") {
+        history.replaceState(history.state, "", location.pathname + location.search);
+        enter(hash === "#studio-lighting");
+      }
+    });
+    return () => {
+      cancelAnimationFrame(initial);
+      window.removeEventListener("portfolio:studio", launch);
+    };
+  }, [enter]);
+
+  useEffect(() => {
+    if (immersive) exit.current?.focus({ preventScroll: true });
+  }, [immersive]);
+
+  useEffect(() => {
+    if (immersive && exhibit) projectsPanel.current?.focus();
+  }, [immersive, exhibit]);
 
   useEffect(() => {
     const node = display.current;
@@ -137,6 +227,10 @@ export function Studio() {
     (view: MonitorView) => {
       setCommand((previous) => ({ id: previous.id + 1, view }));
       clearTimeout(monitorTimer.current);
+      if (immersive) {
+        setExhibit(view);
+        return;
+      }
       const navigate = () => {
         const target = document.getElementById(view);
         if (!target) return;
@@ -149,7 +243,7 @@ export function Studio() {
       if (reducedMotion) navigate();
       else monitorTimer.current = window.setTimeout(navigate, 320);
     },
-    [reducedMotion],
+    [immersive, reducedMotion],
   );
 
   const closeActions = () => {
@@ -162,61 +256,95 @@ export function Studio() {
     setCommand((previous) => ({ id: previous.id + 1, view }));
   };
 
+  function launchTerminal() {
+    const opener = immersive ? origin.current?.focus : document.activeElement;
+    if (immersive) leave();
+    openTerminal(opener instanceof HTMLElement ? opener : explore.current);
+  }
+
   return (
-    <div className="studio" data-mode={mode} data-quality={quality} data-camera={cameraMode}>
-      <div className="studio-display" ref={display}>
-        <div className="studio-poster" aria-hidden="true" />
-        {(mode === "loading" || mode === "live") && (
-          <div
-            className="studio-canvas"
-            data-drag-cursor=""
-            data-cursor={hint ? "action" : "studio"}
-            style={hint ? { cursor: "pointer" } : undefined}
-            aria-hidden="true"
-          >
-            <SceneBoundary onFailure={fail}>
-              <Canvas
-                lite={quality !== "high"}
-                low={quality === "low"}
-                performanceMode={graphics === "performance"}
-                visible={visible}
-                lamp={lamp}
-                tower={tower}
-                typing={typing}
-                onLamp={changeLamp}
-                onTower={changeTower}
-                onTyping={changeTyping}
-                onMonitor={openMonitor}
-                onHint={setHint}
-                onReady={ready}
-                onFailure={fail}
-                command={command}
-                reducedMotion={reducedMotion}
-                intro={intro}
-                skip={skip}
-                onIntroEnd={endIntro}
-                onMode={setCameraMode}
-                onChapter={setChapter}
-              />
-            </SceneBoundary>
-          </div>
+    <div
+      className="studio"
+      ref={shell}
+      data-mode={mode}
+      data-quality={quality}
+      data-camera={cameraMode}
+      data-lighting={preset}
+    >
+      <dialog
+        ref={dialog}
+        open
+        className="studio-shell"
+        aria-labelledby={immersive ? title : undefined}
+        aria-label={immersive ? undefined : "Developer workspace"}
+        onCancel={(event) => {
+          event.preventDefault();
+          leave();
+        }}
+      >
+        {immersive && (
+          <header className="studio-modal-head">
+            <h2 id={title}>Explore my studio</h2>
+            <ThemeControl />
+            <button className="button button-outline" onClick={leave} ref={exit} type="button">
+              <X size={19} aria-hidden="true" /> Exit studio
+            </button>
+          </header>
         )}
-        {intro && mode === "live" && <Monogram className="studio-intro-mark" />}
-        {hint && mode === "live" && <span className="studio-hint">{hint}</span>}
-        {intro && mode === "live" && (
-          <button
-            className="skip-intro"
-            type="button"
-            onClick={() => {
-              endIntro();
-              setSkip((count) => count + 1);
-            }}
-          >
-            Skip intro
-          </button>
-        )}
-      </div>
-      {mode === "live" && (
+        <div className="studio-display" ref={display}>
+          <div className="studio-poster" aria-hidden="true" />
+          {(mode === "loading" || mode === "live") && (
+            <div
+              className="studio-canvas"
+              data-drag-cursor=""
+              data-cursor={hint ? "action" : "studio"}
+              style={hint ? { cursor: "pointer" } : undefined}
+              aria-hidden="true"
+            >
+              <SceneBoundary onFailure={fail}>
+                <Canvas
+                  lite={quality !== "high"}
+                  low={quality === "low"}
+                  performanceMode={graphics === "performance"}
+                  preset={preset}
+                  visible={visible}
+                  lamp={lamp}
+                  tower={tower}
+                  typing={typing}
+                  immersive={immersive}
+                  onLamp={changeLamp}
+                  onTower={changeTower}
+                  onTyping={immersive ? launchTerminal : changeTyping}
+                  onMonitor={openMonitor}
+                  onHint={setHint}
+                  onReady={ready}
+                  onFailure={fail}
+                  command={command}
+                  reducedMotion={reducedMotion}
+                  intro={intro}
+                  skip={skip}
+                  onIntroEnd={endIntro}
+                  onMode={setCameraMode}
+                  onChapter={setChapter}
+                />
+              </SceneBoundary>
+            </div>
+          )}
+          {intro && mode === "live" && <Monogram className="studio-intro-mark" />}
+          {hint && mode === "live" && <span className="studio-hint">{hint}</span>}
+          {intro && mode === "live" && (
+            <button
+              className="skip-intro"
+              type="button"
+              onClick={() => {
+                endIntro();
+                setSkip((count) => count + 1);
+              }}
+            >
+              Skip intro
+            </button>
+          )}
+        </div>
         <div className="studio-progress" aria-hidden="true">
           <span>
             {cameraMode === "manual"
@@ -231,115 +359,225 @@ export function Studio() {
             ))}
           </span>
         </div>
-      )}
-      <div className="studio-controls" role="group" aria-label="Workspace controls">
-        {mode === "live" ? (
-          <span className="drag-hint">
-            <Mouse size={20} aria-hidden="true" /> Drag to explore
-          </span>
-        ) : (
-          <span className="drag-hint">
-            {mode === "fallback" ? "Workspace preview" : "Developer workspace"}
-          </span>
-        )}
-        {mode === "live" && (
-          <button type="button" onClick={() => turn("reset")}>
-            <RotateCcw size={18} /> Reset view
-          </button>
-        )}
-        {mode === "live" && !reducedMotion && (
+        <div className="studio-controls" role="group" aria-label="Workspace controls">
           <button
-            className="studio-auto-button"
+            className="studio-explore"
             type="button"
-            aria-pressed={cameraMode === "auto"}
-            onClick={() => turn("auto")}
+            aria-haspopup="dialog"
+            ref={explore}
+            hidden={immersive}
+            onClick={() => enter()}
           >
-            Follow scroll
+            <Expand size={17} aria-hidden="true" /> Explore my studio
           </button>
-        )}
-        {mode === "live" && (
-          <div className="studio-shot-list" role="group" aria-label="Camera shots">
-            {(
-              [
-                ["reset", "Overview"],
-                ["monitors", "Monitors"],
-                ["desk", "Desk"],
-              ] as const
-            ).map(([view, label]) => (
-              <button
-                type="button"
-                key={view}
-                aria-pressed={cameraMode === "manual" && command.view === view}
-                onClick={() => turn(view)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <details
-          ref={actionsMenu}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              closeActions();
-              actionsMenu.current?.querySelector("summary")?.focus();
-            }
-          }}
-        >
-          <summary>
-            Studio controls <ChevronDown size={14} />
-          </summary>
-          <div className="studio-action-list">
-            <GraphicsControl />
-            {mode === "live" && (
-              <>
+          {mode === "live" ? (
+            <span className="drag-hint">
+              <Mouse size={20} aria-hidden="true" /> Drag to explore
+            </span>
+          ) : (
+            <span className="drag-hint">
+              {mode === "fallback" ? "Workspace preview" : "Developer workspace"}
+            </span>
+          )}
+          {mode === "live" && (
+            <button type="button" onClick={() => turn("reset")}>
+              <RotateCcw size={18} /> Reset view
+            </button>
+          )}
+          {mode === "live" && !reducedMotion && (
+            <button
+              className="studio-auto-button"
+              type="button"
+              aria-pressed={cameraMode === "auto"}
+              onClick={() => turn("auto")}
+            >
+              Follow scroll
+            </button>
+          )}
+          {mode === "live" && (
+            <div className="studio-shot-list" role="group" aria-label="Camera shots">
+              {(
+                [
+                  ["reset", "Overview"],
+                  ["monitors", "Monitors"],
+                  ["desk", "Desk"],
+                ] as const
+              ).map(([view, label]) => (
                 <button
                   type="button"
-                  onClick={() => {
-                    turn("work");
-                    closeActions();
-                  }}
+                  key={view}
+                  aria-pressed={cameraMode === "manual" && command.view === view}
+                  onClick={() => turn(view)}
                 >
-                  Project view
+                  {label}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    turn("stack");
-                    closeActions();
-                  }}
-                >
-                  Technology view
-                </button>
-              </>
-            )}
-            {monitorLinks.map(({ view, title }) => (
-              <a key={view} href={"#" + view} onClick={closeActions}>
-                {title}
-              </a>
-            ))}
-            {mode === "live" && (
-              <>
-                <button type="button" onClick={() => turn("left")}>
-                  View from left
-                </button>
-                <button type="button" onClick={() => turn("right")}>
-                  View from right
-                </button>
-                <button type="button" aria-pressed={lamp} onClick={changeLamp}>
-                  Desk lamp
-                </button>
-                <button type="button" aria-pressed={tower} onClick={changeTower}>
-                  Tower lighting
-                </button>
-                <button type="button" aria-pressed={typing} onClick={changeTyping}>
-                  Keyboard activity
-                </button>
-              </>
-            )}
+              ))}
+            </div>
+          )}
+          <details
+            ref={actionsMenu}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && actionsMenu.current?.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeActions();
+                actionsMenu.current?.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary>
+              Studio controls <ChevronDown size={14} />
+            </summary>
+            <div className="studio-action-list">
+              <GraphicsControl />
+              <fieldset className="lighting-select" disabled={mode !== "live"}>
+                <legend>Environment lighting</legend>
+                <label>
+                  <span>Studio lighting</span>
+                  <select
+                    value={lighting}
+                    onChange={(event) =>
+                      setLighting(event.currentTarget.value as LightingPreset | "theme")
+                    }
+                  >
+                    <option value="theme">Follow theme</option>
+                    {lightingPresets.map((option) => (
+                      <option key={option} value={option}>
+                        {lightingNames[option]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p role="status">
+                  {mode === "fallback" ? "Live lighting requires WebGL." : lightingNames[preset]}
+                </p>
+              </fieldset>
+              {mode === "live" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      turn("work");
+                      closeActions();
+                    }}
+                  >
+                    Project view
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      turn("stack");
+                      closeActions();
+                    }}
+                  >
+                    Technology view
+                  </button>
+                </>
+              )}
+              {!immersive &&
+                monitorLinks.map(({ view, title }) => (
+                  <a key={view} href={"#" + view} onClick={closeActions}>
+                    {title}
+                  </a>
+                ))}
+              {mode === "live" && (
+                <>
+                  <button type="button" onClick={() => turn("left")}>
+                    View from left
+                  </button>
+                  <button type="button" onClick={() => turn("right")}>
+                    View from right
+                  </button>
+                  <button type="button" aria-pressed={lamp} onClick={changeLamp}>
+                    Desk lamp
+                  </button>
+                  <button type="button" aria-pressed={tower} onClick={changeTower}>
+                    Tower lighting
+                  </button>
+                  <button type="button" aria-pressed={typing} onClick={changeTyping}>
+                    Keyboard activity
+                  </button>
+                </>
+              )}
+            </div>
+          </details>
+        </div>
+        {immersive && (
+          <div className="studio-hotspots" role="group" aria-label="Studio objects">
+            <button
+              type="button"
+              aria-pressed={exhibit === "work"}
+              onClick={() => openMonitor("work")}
+            >
+              Project monitor
+            </button>
+            <button
+              type="button"
+              aria-pressed={exhibit === "stack"}
+              onClick={() => openMonitor("stack")}
+            >
+              Technology monitor
+            </button>
+            <button
+              type="button"
+              aria-pressed={exhibit === "about"}
+              onClick={() => openMonitor("about")}
+            >
+              Profile monitor
+            </button>
+            <button
+              type="button"
+              aria-pressed={lamp}
+              onClick={changeLamp}
+              disabled={mode !== "live"}
+            >
+              Lamp
+            </button>
+            <button
+              type="button"
+              aria-pressed={tower}
+              onClick={changeTower}
+              disabled={mode !== "live"}
+            >
+              Workstation LEDs
+            </button>
+            <button type="button" onClick={launchTerminal}>
+              Developer terminal
+            </button>
           </div>
-        </details>
-      </div>
+        )}
+        {immersive && exhibit && (
+          <section className="studio-exhibit" aria-labelledby={title + "-exhibit"}>
+            <h3 ref={projectsPanel} tabIndex={-1} id={title + "-exhibit"}>
+              {exhibit === "work"
+                ? "Selected work"
+                : exhibit === "stack"
+                  ? "Tools of the trade"
+                  : "Professional profile"}
+            </h3>
+            {exhibit === "work" ? (
+              <StudioProjectPreview projects={previews} />
+            ) : (
+              <div className="studio-exhibit-links">
+                {(exhibit === "stack"
+                  ? [
+                      ["#stack", "Technology categories"],
+                      ["#lab", "Developer Lab"],
+                    ]
+                  : [
+                      ["#experience", "Professional experience"],
+                      ["#about", "About me"],
+                    ]
+                ).map(([href, label]) => (
+                  <Link key={href} className="text-link" href={href} onClick={leave}>
+                    {label} <ArrowUpRight size={16} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </dialog>
     </div>
   );
 }

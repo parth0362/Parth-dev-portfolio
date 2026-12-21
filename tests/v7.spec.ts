@@ -54,7 +54,7 @@ test("persisted theme applies before hydration on a direct case study and surviv
   // Only the head bootstrap can apply the preference while hydration scripts are blocked.
   await page.goto("/projects/ayumanager-pro");
   await expect(root).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(243, 242, 238)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 242, 236)");
   await expect(page.locator('link[rel="preload"][href*="studio-preview"]')).toHaveCount(0);
   await page.unroute(assets);
   await page.reload();

@@ -9,7 +9,6 @@ export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
   const studio = await sharp(join(process.cwd(), "public", "studio-preview.webp"))
-    .extract({ left: 18, top: 0, width: 836, height: 747 })
     .resize({ width: 800 })
     .png()
     .toBuffer();
@@ -20,12 +19,11 @@ export default async function OpenGraphImage() {
         width: "100%",
         height: "100%",
         position: "relative",
-        background: "radial-gradient(ellipse at 80% 42%, #332847, #100e18 58%, #0a0a10 91%)",
-        color: "#f1efea",
+        background: "radial-gradient(ellipse at 80% 42%, #343940, #15191c 58%, #090b0d 91%)",
+        color: "#f3efe8",
       }}
     >
       {/* The artwork is the original procedural studio render. The image response embeds it at build time. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`data:image/png;base64,${studio.toString("base64")}`}
         alt=""
@@ -40,7 +38,7 @@ export default async function OpenGraphImage() {
           top: 47,
           width: 65,
           height: 50,
-          color: "#d6c1f5",
+          color: "#e7c38d",
         }}
       />
       <div
@@ -52,7 +50,7 @@ export default async function OpenGraphImage() {
           height: "100%",
         }}
       >
-        <p style={{ fontSize: 21, letterSpacing: 3.5, color: "#cfbce5", margin: "0 0 26px" }}>
+        <p style={{ fontSize: 21, letterSpacing: 3.5, color: "#c0c3c4", margin: "0 0 26px" }}>
           FULL-STACK DEVELOPER
         </p>
         <div
@@ -66,12 +64,12 @@ export default async function OpenGraphImage() {
           }}
         >
           <span>Parth</span>
-          <span style={{ color: "#dcbee9" }}>Panchal.</span>
+          <span style={{ color: "#f3efe8" }}>Panchal.</span>
         </div>
-        <p style={{ margin: "24px 0 0", fontSize: 37, fontStyle: "italic", color: "#f0d4c7" }}>
+        <p style={{ margin: "24px 0 0", fontSize: 37, fontStyle: "italic", color: "#e7c38d" }}>
           Beyond the Code.
         </p>
-        <p style={{ margin: "20px 0 0", fontSize: 19, color: "#c4bed1" }}>Ahmedabad, India</p>
+        <p style={{ margin: "20px 0 0", fontSize: 19, color: "#b1b3b5" }}>Ahmedabad, India</p>
       </div>
     </div>,
     size,

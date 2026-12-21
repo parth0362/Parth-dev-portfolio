@@ -7,7 +7,9 @@ import "./globals.css";
 import "./studio-edition.css";
 import "./field-notes.css";
 import "./themes.css";
+import "./carbon.css";
 import { Atmosphere } from "@/components/atmosphere";
+import { PortfolioTools } from "@/components/portfolio-tools";
 import { Cursor } from "@/components/cursor";
 import { GraphicsProvider } from "@/components/graphics";
 import { personal } from "@/lib/portfolio";
@@ -63,7 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <GraphicsProvider>
           <Atmosphere />
-          {children}
+          <PortfolioTools>{children}</PortfolioTools>
           <Cursor />
         </GraphicsProvider>
       </body>

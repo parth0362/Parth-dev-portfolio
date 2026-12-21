@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { SceneBoundary, supportsWebGL } from "../webgl";
+import { openTerminal } from "../portfolio-tools";
 import { useGraphics } from "../graphics";
 import { heightField, terrainDefaults } from "./height-field";
 
@@ -79,6 +80,13 @@ export function DeveloperLab() {
             Three working experiments built for this portfolio, from procedural graphics to
             application logic.
           </p>
+          <button
+            className="button button-outline lab-terminal"
+            type="button"
+            onClick={(event) => openTerminal(event.currentTarget)}
+          >
+            Open Developer Terminal
+          </button>
         </header>
         <div className="lab-layout">
           <div

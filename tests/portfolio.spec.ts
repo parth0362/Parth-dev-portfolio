@@ -290,7 +290,7 @@ test("public project captures, contact links and case-study routes", async ({ pa
     .click();
   await expect(page).toHaveURL(/#stack$/);
   await page.getByRole("button", { name: "Databases" }).click();
-  await page.getByRole("button", { name: "MySQL" }).click();
+  await page.getByRole("button", { name: "MySQL", exact: true }).click();
   await expect(page.getByRole("heading", { name: "MySQL" })).toBeVisible();
 
   for (const width of [375, 390, 768, 1024, 1366, 1440, 1920, 2560]) {

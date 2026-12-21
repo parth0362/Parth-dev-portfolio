@@ -6,7 +6,7 @@
 }
 
 .atmosphere {
-  --ambient-color: 108 73 119;
+  --ambient-color: 144 113 76;
   --reading-progress: 0;
   display: contents;
 }
@@ -29,10 +29,10 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(color-mix(in srgb, var(--wash-violet) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--wash-bronze) 6%, transparent) 1px, transparent 1px),
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--wash-violet) 6%, transparent) 1px,
+      color-mix(in srgb, var(--wash-bronze) 6%, transparent) 1px,
       transparent 1px
     );
   background-size: 70px 70px;
@@ -192,7 +192,7 @@ body:has(.atmosphere) .site-header {
   background:
     radial-gradient(
       ellipse at 80% 32%,
-      color-mix(in srgb, var(--wash-violet) 29%, transparent),
+      color-mix(in srgb, var(--wash-bronze) 29%, transparent),
       transparent 57%
     ),
     linear-gradient(90deg, color-mix(in srgb, var(--background) 67%, transparent), transparent 58%);
@@ -340,11 +340,11 @@ body:has(.atmosphere) .site-header {
 .feature-shreeji-furniture {
   margin-top: clamp(20px, 4vw, 70px);
 }
-.tone-violet {
+.tone-clay {
   --project-accent: #e0bdad;
   --project-base: #39292d;
 }
-.tone-plum {
+.tone-clinic {
   --project-accent: #d0c2fa;
   --project-base: #29233f;
 }
@@ -1029,7 +1029,7 @@ body:has(.atmosphere) .site-header {
   background:
     radial-gradient(
       ellipse at 67% 56%,
-      color-mix(in srgb, var(--wash-violet) 64%, transparent),
+      color-mix(in srgb, var(--wash-bronze) 64%, transparent),
       transparent 66%
     ),
     color-mix(in srgb, var(--surface) 65%, transparent);

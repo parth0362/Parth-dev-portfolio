@@ -74,7 +74,7 @@ export const projects: Project[] = [
     organization: "revurge",
     url: "https://beige.app/",
     domain: "beige.app",
-    tone: "violet",
+    tone: "clay",
     screenshot: {
       src: "/projects/beige-ai.webp",
       alt: "Public Beige AI homepage for creative production services",
@@ -132,7 +132,7 @@ export const projects: Project[] = [
     organization: "shambhavi",
     url: "https://www.ayumanagerpro.com/",
     domain: "ayumanagerpro.com",
-    tone: "plum",
+    tone: "clinic",
     screenshot: {
       src: "/projects/ayumanager-pro.webp",
       alt: "Public AyuManager Pro homepage introducing its Ayurveda clinic software",

@@ -4,7 +4,13 @@ import { useId, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { CaseStudy } from "@/lib/case-studies";
 
-export function Workflow({ flow }: { flow: CaseStudy["workflow"] }) {
+export function Workflow({
+  flow,
+  compact = false,
+}: {
+  flow: CaseStudy["workflow"];
+  compact?: boolean;
+}) {
   const [active, setActive] = useState(0);
   const panelId = useId();
   const nodes = useRef<(HTMLButtonElement | null)[]>([]);
@@ -15,7 +21,7 @@ export function Workflow({ flow }: { flow: CaseStudy["workflow"] }) {
   }
 
   return (
-    <div className="workflow">
+    <div className={compact ? "workflow workflow-compact" : "workflow"}>
       <p className="workflow-caption">{flow.caption}</p>
       <div className="workflow-path" role="tablist" aria-label={flow.title}>
         {flow.steps.map((step, i) => (

@@ -70,7 +70,7 @@ export function Cursor() {
       }
       const { x, y } = location;
       const target = document.elementFromPoint(x, y);
-      moveToLayer(target?.closest("dialog[open]") ?? null);
+      moveToLayer(target?.closest("dialog:modal") ?? null);
       if (
         !target ||
         target.closest(nativeTargets) ||

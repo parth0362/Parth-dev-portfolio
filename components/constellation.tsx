@@ -3,14 +3,14 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, MathUtils, SRGBColorSpace, Vector3, type Group } from "three";
-import { techColor, techIcons } from "@/lib/tech-icons";
+import { techBadge, techColor, techIcons } from "@/lib/tech-icons";
 
 import { useTheme } from "./theme";
 import type { ResolvedTheme } from "@/lib/theme";
 
 const orbits = {
-  dark: ["#b4a0ef", "#91b8f3", "#8ecdc3", "#dbb897", "#c3a8e2", "#b4bddc"],
-  light: ["#614f9a", "#386797", "#347b6e", "#975c39", "#7d568f", "#546781"],
+  dark: ["#dfb37d", "#91b8d1", "#8ecdc3", "#dbb897", "#bdbaa3", "#b4c6cf"],
+  light: ["#865723", "#386787", "#347b6e", "#975c39", "#736650", "#4e6775"],
 };
 
 function logoTexture(name: string) {
@@ -43,11 +43,11 @@ function Emblem({ name, radius }: { name: string; radius: number }) {
     <>
       <mesh>
         <circleGeometry args={[radius, 36]} />
-        <meshBasicMaterial color="#121526" />
+        <meshBasicMaterial color={techBadge(name) ?? "#192023"} />
       </mesh>
       <mesh position={[0, 0, 0.012]}>
         <ringGeometry args={[radius - 0.016, radius, 40]} />
-        <meshBasicMaterial color="#525778" />
+        <meshBasicMaterial color="#636d70" />
       </mesh>
       <mesh position={[0, 0, 0.025]}>
         <planeGeometry args={[radius * 1.51, radius * 1.51]} />
@@ -156,7 +156,7 @@ function Orbits({
         <mesh rotation={[0.24, -0.32, 0.12]}>
           <icosahedronGeometry args={[1.25, 0]} />
           <meshStandardMaterial
-            color={daylight ? "#aaa9bd" : "#303248"}
+            color={daylight ? "#b8b9b3" : "#42494b"}
             emissive={color}
             emissiveIntensity={daylight ? 0.04 : 0.16}
             metalness={0.56}
@@ -182,7 +182,7 @@ export default function Constellation({ visible, rich, ...props }: Props) {
       >
         <ambientLight intensity={resolved === "light" ? 1.8 : 1.55} />
         <directionalLight
-          color={resolved === "light" ? "#fff3e1" : "#c9c7ff"}
+          color={resolved === "light" ? "#fff3e1" : "#cedeea"}
           intensity={2.8}
           position={[-3, 4, 5]}
         />

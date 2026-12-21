@@ -558,15 +558,15 @@ main:focus {
   flex-direction: column;
   gap: clamp(46px, 8.1vw, 176px);
 }
-.tone-violet {
-  --project-base: #1e1732;
-  --project-line: #bfa2ed66;
+.tone-clay {
+  --project-base: #302021;
+  --project-line: #b98d7b79;
 }
 .tone-sage {
   --project-base: #132424;
   --project-line: #aac2a677;
 }
-.tone-plum {
+.tone-clinic {
   --project-base: #191d3b;
   --project-line: #a9b5f078;
 }

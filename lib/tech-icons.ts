@@ -50,10 +50,14 @@ export const techIcons: Partial<Record<string, SimpleIcon>> = {
 };
 
 export function techColor(name: string) {
+  return "#" + (techIcons[name]?.hex ?? "dfb37d");
+}
+
+export function techBadge(name: string) {
   const hex = techIcons[name]?.hex;
-  if (!hex) return "#cab8ff";
+  if (!hex) return null;
   const red = Number.parseInt(hex.slice(0, 2), 16);
   const green = Number.parseInt(hex.slice(2, 4), 16);
   const blue = Number.parseInt(hex.slice(4, 6), 16);
-  return Math.max(red, green, blue) < 75 ? "#cab8ff" : "#" + hex;
+  return 0.213 * red + 0.715 * green + 0.072 * blue < 82 ? "#f1ece2" : null;
 }

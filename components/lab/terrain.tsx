@@ -33,7 +33,7 @@ export default function Terrain({
       <ambientLight intensity={daylight ? 1.42 : 1.04} color={daylight ? "#e0ede9" : "#a0adbf"} />
       <directionalLight
         position={[-3, 5, 4]}
-        color={daylight ? "#fff2dc" : "#bdebd6"}
+        color={daylight ? "#fff2dc" : "#e1d5bd"}
         intensity={3.3}
       />
       <directionalLight
@@ -70,9 +70,9 @@ function Surface({
     mesh.rotateX(-Math.PI / 2);
     const vertices = mesh.attributes.position;
     const colors = new Float32Array(vertices.count * 3);
-    const low = new Color("#183d45"),
-      middle = new Color("#65a59b"),
-      high = new Color("#d3e8cf"),
+    const low = new Color("#253338"),
+      middle = new Color("#777f73"),
+      high = new Color("#cdc5ac"),
       color = new Color();
 
     for (let i = 0; i < vertices.count; i++) {
@@ -96,7 +96,7 @@ function Surface({
         <mesh geometry={geometry}>
           <meshStandardMaterial
             vertexColors
-            color={daylight ? "#dce3c5" : "#ffffff"}
+            color={daylight ? "#f5ecd9" : "#ffffff"}
             roughness={daylight ? 0.76 : 0.47}
             metalness={daylight ? 0.08 : 0.38}
           />
@@ -104,7 +104,7 @@ function Surface({
       )}
       <mesh geometry={geometry} position={[0, 0.006, 0]}>
         <meshBasicMaterial
-          color={daylight ? "#245b51" : "#d3efeb"}
+          color={daylight ? "#7a552e" : "#e4b879"}
           wireframe
           transparent
           opacity={wireframe ? 0.47 : 0.11}

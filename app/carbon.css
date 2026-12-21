@@ -1,0 +1,397 @@
+/* The workspace keeps the same canvas when the native dialog enters the top layer. */
+.studio {
+  min-height: var(--studio-reserved, 0px);
+}
+.studio-shell:not(:modal) {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+.studio-shell:modal,
+.terminal-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  color: var(--ink);
+  background: var(--elevated);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 22px 80px var(--shadow);
+}
+.studio-shell:modal::backdrop,
+.terminal-dialog::backdrop {
+  background: color-mix(in srgb, var(--scrim) 81%, transparent);
+}
+html:has(.studio-shell:modal, .terminal-dialog:modal) {
+  overflow: hidden;
+}
+.studio-shell:modal {
+  width: min(1500px, calc(100vw - 36px));
+  max-width: none;
+  max-height: calc(100dvh - 36px);
+  padding: clamp(10px, 2vw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.studio-modal-head,
+.terminal-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.studio-modal-head h2 {
+  flex: 1;
+  font: 400 clamp(1.65rem, 5vw, 3rem)/1 var(--display);
+}
+.studio-shell:modal .studio-display {
+  height: clamp(310px, 64dvh, 820px);
+}
+.studio:not([data-mode="live"]) .studio-progress {
+  visibility: hidden;
+}
+.studio-shell:modal .studio-progress,
+.studio-shell:modal .studio-auto-button,
+.studio-shell:modal .skip-intro {
+  display: none;
+}
+.studio-shell:modal .studio-action-list {
+  z-index: 4;
+  inset: auto 0 calc(100% + 5px) auto;
+}
+.studio-shell:modal .studio-controls {
+  margin-top: 5px;
+}
+.studio-controls .studio-explore {
+  color: var(--accent);
+  font-weight: 650;
+  min-height: 44px;
+}
+.studio-hotspots,
+.studio-exhibit-links {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.studio-hotspots button,
+.terminal-suggestions button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+}
+.studio-hotspots button:is(:hover, [aria-pressed="true"]),
+.terminal-suggestions button:hover {
+  color: var(--accent);
+  background: var(--interactive);
+}
+.studio-hotspots button:disabled {
+  opacity: 0.68;
+}
+.studio-exhibit {
+  margin: 14px auto 0;
+  max-width: 1100px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.studio-exhibit h3 {
+  font: 400 2rem/1.1 var(--display);
+}
+.studio-projects {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin-top: 12px;
+}
+.studio-projects article {
+  min-width: 0;
+  padding: 12px;
+  background: var(--elevated);
+  border: 1px solid var(--line);
+}
+.studio-projects article > h3 {
+  font:
+    570 1rem/1.3 "Geist Variable",
+    sans-serif;
+}
+.studio-projects .text-link {
+  font-size: 0.8rem;
+}
+.lighting-select {
+  border: 0;
+  min-inline-size: 0;
+  padding: 7px 0;
+  border-block: 1px solid var(--line);
+}
+.lighting-select legend {
+  color: var(--muted);
+  font-size: 0.71rem;
+}
+.lighting-select label {
+  display: grid;
+  gap: 6px;
+}
+.lighting-select label > span {
+  font-size: 0.77rem;
+}
+.lighting-select select {
+  min-height: 44px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.lighting-select p {
+  margin-top: 4px;
+  font: 0.72rem var(--mono);
+  color: var(--accent);
+}
+
+.project-preview {
+  padding-block: 4px 0;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.project-preview summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 44px;
+  list-style: none;
+  font-size: 0.88rem;
+  color: var(--accent);
+}
+.project-preview summary::-webkit-details-marker {
+  display: none;
+}
+.project-preview[open] summary svg {
+  transform: rotate(45deg);
+}
+.project-interior-detail {
+  margin-block: 4px 12px;
+}
+.project-interior-detail img {
+  width: min(100%, 400px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid var(--line);
+}
+.project-interior-detail figcaption {
+  margin-top: 5px;
+  color: var(--muted);
+  font: 0.7rem/1.5 var(--mono);
+}
+.workflow-compact {
+  padding-bottom: 12px;
+}
+.workflow-compact .workflow-caption {
+  font: 0.76rem/1.55 var(--mono);
+}
+.workflow-compact .workflow-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 8px;
+}
+.workflow-compact .workflow-path button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  font-size: 0.77rem;
+  text-align: start;
+}
+.workflow-compact .workflow-path button > span {
+  width: 8px;
+  background: var(--line-strong);
+  height: 2px;
+}
+.workflow-compact .workflow-path button > span i {
+  display: none;
+}
+.workflow-compact .workflow-path button[aria-selected="true"] {
+  background: var(--interactive);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 630;
+}
+.workflow-compact .workflow-path button[aria-selected="true"] > span {
+  background: var(--accent);
+}
+.workflow-compact .workflow-detail {
+  padding: 10px;
+  background: var(--surface);
+  min-height: 0;
+}
+.workflow-compact .workflow-detail h3 {
+  font:
+    630 0.94rem/1.3 "Geist Variable",
+    sans-serif;
+  margin: 0 0 4px;
+}
+.workflow-compact .workflow-detail p {
+  margin: 0;
+  font-size: 0.84rem;
+}
+.workflow-compact .workflow-detail > svg {
+  display: none;
+}
+
+.terminal-dialog {
+  width: min(94vw, 710px);
+  max-height: min(88dvh, 760px);
+  padding: clamp(10px, 2.8vw, 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: 0.84rem/1.58 var(--mono);
+}
+.terminal-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 clamp(1.7rem, 5vw, 2.5rem)/1 var(--display);
+}
+.terminal-dialog h2 svg,
+.terminal-prompt {
+  color: var(--accent);
+}
+.terminal-dialog > header button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.terminal-output {
+  height: min(37dvh, 340px);
+  overflow: auto;
+  padding: 12px;
+  margin-block: 10px;
+  background: var(--code-surface);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.terminal-entry {
+  margin-top: 12px;
+}
+.terminal-result {
+  margin-top: 3px;
+  color: var(--muted);
+}
+.terminal-output :is(a, button) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.terminal-help div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: 8px;
+  padding: 3px 0;
+}
+.terminal-help dt {
+  color: var(--accent);
+}
+.terminal-dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.terminal-dialog input {
+  flex: 1;
+  min-width: 9ch;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding-inline: 8px;
+  font-size: 1rem;
+}
+.terminal-suggestions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.lab-heading:has(.lab-terminal) {
+  flex-wrap: wrap;
+}
+.lab-terminal {
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .studio-shell:modal {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+  .studio-shell:modal .studio-display {
+    height: clamp(220px, 43dvh, 480px);
+  }
+  .studio-modal-head .button {
+    min-height: 44px;
+    padding-inline: 7px;
+  }
+  .terminal-dialog form label {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-shell:modal,
+  .terminal-dialog:modal {
+    animation: tool-arrival 300ms var(--ease-out) both;
+  }
+  .project-preview summary svg {
+    transition: transform 160ms var(--ease-out);
+  }
+}
+@keyframes tool-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stack-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+}
+.stack-related button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--accent);
+}
+.stack-related button:hover {
+  background: var(--interactive);
+}

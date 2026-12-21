@@ -8,6 +8,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { CatmullRomCurve3, MOUSE, PCFShadowMap, PMREMGenerator, TOUCH, Vector3 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import type { LightingPreset } from "@/lib/studio";
 import { Workspace } from "./set";
 import type { MonitorView } from "./textures";
 
@@ -276,10 +277,12 @@ export type StudioCanvasProps = CameraProps & {
   lite: boolean;
   low: boolean;
   performanceMode: boolean;
+  preset: LightingPreset;
   visible: boolean;
   lamp: boolean;
   tower: boolean;
   typing: boolean;
+  immersive: boolean;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
@@ -329,10 +332,12 @@ export default function StudioCanvas({
   lite,
   low,
   performanceMode,
+  preset,
   visible,
   lamp,
   tower,
   typing,
+  immersive,
   onLamp,
   onTower,
   onTyping,
@@ -361,10 +366,12 @@ export default function StudioCanvas({
         <Workspace
           lite={lite}
           performanceMode={performanceMode}
+          preset={preset}
           reducedMotion={camera.reducedMotion}
           lamp={lamp}
           tower={tower}
           typing={typing}
+          immersive={immersive}
           onLamp={onLamp}
           onTower={onTower}
           onTyping={onTyping}

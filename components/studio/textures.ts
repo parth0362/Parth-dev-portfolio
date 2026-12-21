@@ -57,7 +57,7 @@ export function surface(kind: "stone" | "wood" | "fabric" | "mesh") {
   });
 }
 
-export function lightTexture(tint = "174,112,255", shadow = false) {
+export function lightTexture(tint = "232,172,102", shadow = false) {
   return texture(128, 128, (ctx) => {
     const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     glow.addColorStop(0, `rgba(${tint}, ${shadow ? 0.9 : 0.77})`);
@@ -80,15 +80,15 @@ export function monogramTexture() {
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.lineWidth = 7.6;
-    ctx.strokeStyle = "#b87cff";
-    ctx.shadowColor = "#9f45ff";
+    ctx.strokeStyle = "#c48e55";
+    ctx.shadowColor = "#ac773f";
     ctx.shadowBlur = 35;
     ctx.stroke(path);
     ctx.shadowBlur = 15;
     ctx.stroke(path);
     ctx.lineWidth = 4.2;
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#e6c5ff";
+    ctx.strokeStyle = "#f5d4a1";
     ctx.stroke(path);
   });
 }
@@ -97,20 +97,20 @@ export function landscape() {
   return texture(320, 450, (ctx) => {
     const rand = randomSequence(58);
     const sky = ctx.createLinearGradient(0, 0, 0, 450);
-    sky.addColorStop(0, "#251839");
-    sky.addColorStop(0.46, "#8d619c");
-    sky.addColorStop(0.75, "#e7b0ca");
-    sky.addColorStop(1, "#2b1a44");
+    sky.addColorStop(0, "#24333b");
+    sky.addColorStop(0.46, "#5d7779");
+    sky.addColorStop(0.75, "#d4a477");
+    sky.addColorStop(1, "#2d3937");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 320, 450);
     const glow = ctx.createRadialGradient(225, 135, 1, 225, 135, 88);
-    glow.addColorStop(0, "#f8b6d17a");
-    glow.addColorStop(1, "#e0a9e900");
+    glow.addColorStop(0, "#fedbad7a");
+    glow.addColorStop(1, "#d4a47700");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 320, 270);
     ctx.beginPath();
     ctx.arc(225, 135, 18, 0, Math.PI * 2);
-    ctx.fillStyle = "#edbad290";
+    ctx.fillStyle = "#f1c59290";
     ctx.fill();
     for (let ridge = 0; ridge < 6; ridge++) {
       ctx.beginPath();
@@ -126,11 +126,11 @@ export function landscape() {
       }
       ctx.lineTo(320, 450);
       ctx.closePath();
-      ctx.fillStyle = ["#7c5b94", "#62477f", "#4f3969", "#38294f", "#251b3c", "#19142c"][ridge];
+      ctx.fillStyle = ["#9c8671", "#776d60", "#566263", "#3f5053", "#283b3e", "#1b2a2d"][ridge];
       ctx.fill();
     }
     for (let i = 0; i < 9000; i++) {
-      ctx.fillStyle = i % 2 ? "#ffffff10" : "#09031316";
+      ctx.fillStyle = i % 2 ? "#ffffff10" : "#0c131516";
       ctx.fillRect(rand() * 320, rand() * 450, 1, 1);
     }
   });
@@ -140,49 +140,49 @@ export type MonitorView = "work" | "stack" | "about";
 
 const monitorPalettes = {
   dark: {
-    start: "#111321",
-    end: "#241a3b",
-    chrome: "#302342",
-    title: "#c7b8da",
-    sidebar: "#1d192b",
-    sidebarText: "#a995be",
-    faint: "#655974",
-    heading: "#d2bbe9",
-    graph: "#2d2342",
-    rule: "#41334f",
-    line: "#c388ff",
-    area: "#ac62ee",
-    card: "#302640",
-    caption: "#ad91ca",
-    meter: "#6a4b88",
-    syntax: ["#cb9be7", "#7ac8be", "#edc497", "#969cff", "#c4bdd8"],
-    number: "#625971",
-    highlight: "#7753a44f",
-    caret: "#e5c1ff",
-    status: "#513277",
-    statusText: "#e1c8f8",
+    start: "#151b1e",
+    end: "#22292d",
+    chrome: "#303738",
+    title: "#c7cfcc",
+    sidebar: "#202727",
+    sidebarText: "#acb9b3",
+    faint: "#788783",
+    heading: "#e2d9c7",
+    graph: "#293331",
+    rule: "#42504b",
+    line: "#ebb980",
+    area: "#d39d63",
+    card: "#333a36",
+    caption: "#cfc2a9",
+    meter: "#7a846c",
+    syntax: ["#eab98e", "#7ac8be", "#edc497", "#9bbacb", "#c7d1cb"],
+    number: "#798680",
+    highlight: "#af8d5c4f",
+    caret: "#f6d1a1",
+    status: "#65503b",
+    statusText: "#fff0d9",
   },
   light: {
     start: "#fcfaf5",
-    end: "#e6dff0",
-    chrome: "#d7cedf",
-    title: "#4c3b57",
-    sidebar: "#e8e2ec",
-    sidebarText: "#554164",
-    faint: "#6f647a",
-    heading: "#4c3361",
-    graph: "#f9f5fb",
-    rule: "#cfc1d9",
-    line: "#7451a1",
-    area: "#9870bf",
-    card: "#dfd4ea",
-    caption: "#563f70",
-    meter: "#8b6dab",
-    syntax: ["#763597", "#1d6659", "#844522", "#3a4f98", "#493754"],
-    number: "#706779",
-    highlight: "#7859ac29",
-    caret: "#503073",
-    status: "#695082",
+    end: "#ede7dc",
+    chrome: "#ded7ca",
+    title: "#4a4235",
+    sidebar: "#eee9dd",
+    sidebarText: "#544f41",
+    faint: "#6e6657",
+    heading: "#4d4133",
+    graph: "#faf7ee",
+    rule: "#d7cbb9",
+    line: "#865723",
+    area: "#b58956",
+    card: "#e8dfce",
+    caption: "#594b35",
+    meter: "#a48d67",
+    syntax: ["#80501f", "#1d6659", "#844522", "#355c77", "#453e33"],
+    number: "#6f695a",
+    highlight: "#a58d5e29",
+    caret: "#694a2a",
+    status: "#6f5638",
     statusText: "#fffafc",
   },
 };

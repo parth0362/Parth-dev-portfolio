@@ -11,7 +11,7 @@ import {
 } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { techGroups } from "@/lib/portfolio";
-import { techColor, techIcons } from "@/lib/tech-icons";
+import { techBadge, techColor, techIcons } from "@/lib/tech-icons";
 import { SceneBoundary, supportsWebGL } from "./webgl";
 import { useGraphics } from "./graphics";
 
@@ -37,8 +37,13 @@ function TechnologyLogo({ name }: { name: string }) {
   return icon ? (
     <svg
       aria-hidden="true"
-      viewBox="0 0 24 24"
-      style={{ "--tech-brand": techColor(name) } as CSSProperties}
+      viewBox="-2 -2 28 28"
+      style={
+        {
+          "--tech-brand": techColor(name),
+          "--tech-badge": techBadge(name) ?? undefined,
+        } as CSSProperties
+      }
     >
       <path fill="currentColor" d={icon.path} />
     </svg>
@@ -278,9 +283,27 @@ export function Stack() {
             <ArrowUpRight size={22} aria-hidden="true" />
           </div>
           {combinations[group.name] && (
-            <p className="stack-combination">
-              <span>Common pairing</span> {combinations[group.name]}
-            </p>
+            <div className="stack-combination">
+              <p>
+                <span>Common pairing</span> {combinations[group.name]}
+              </p>
+              <div className="stack-related" role="group" aria-label="Related technologies">
+                {tools.flatMap(([tool], index) =>
+                  combinations[group.name].includes(tool) && tool !== name
+                    ? [
+                        <button
+                          type="button"
+                          key={tool}
+                          aria-label={`Inspect ${tool}`}
+                          onClick={() => setSelected(index)}
+                        >
+                          {tool} <ArrowUpRight size={13} aria-hidden="true" />
+                        </button>,
+                      ]
+                    : [],
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
