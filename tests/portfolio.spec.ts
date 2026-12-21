@@ -96,11 +96,10 @@ test("desktop workspace supports drag, reset, object actions and monitor navigat
 }) => {
   const errors = browserErrors(page);
   await page.setViewportSize({ width: 1440, height: 960 });
+  await page.addInitScript(() => sessionStorage.setItem("portfolio-studio-seen", "1"));
   await page.goto("/");
   await expect(page.locator('.studio[data-mode="live"]')).toBeVisible({ timeout: 40_000 });
-  const intro = page.getByRole("button", { name: "Skip intro" });
-  if (await intro.isVisible()) await intro.click();
-  await expect(intro).toBeHidden();
+  await expect(page.getByRole("button", { name: "Skip intro" })).toBeHidden();
   const stage = page.locator(".studio-display");
   const bounds = (await stage.boundingBox())!;
   const point = (x: number, y: number) => ({
@@ -268,10 +267,10 @@ test("public project captures, contact links and case-study routes", async ({ pa
   const errors = browserErrors(page);
   await page.goto("/");
   await expect(page.locator('.studio[data-mode="fallback"]')).toBeVisible();
-  await expect(page.locator(".studio-poster")).toHaveJSProperty("complete", true);
-  expect(
-    await page.locator(".studio-poster").evaluate((image: HTMLImageElement) => image.naturalWidth),
-  ).toBeGreaterThan(100);
+  const poster = page.locator(".studio-poster");
+  await expect(poster).toHaveCSS("background-image", /studio-preview\.webp/);
+  const posterUrl = new URL("/studio-preview.webp", page.url());
+  expect((await page.request.get(posterUrl.href)).ok()).toBe(true);
   await expect(
     page.getByRole("link", { name: "Send an email to parthpanchal.tech@gmail.com" }),
   ).toHaveAttribute("href", "mailto:parthpanchal.tech@gmail.com");
@@ -315,7 +314,7 @@ test("public project captures, contact links and case-study routes", async ({ pa
   );
 
   for (const [name, slug, url] of studies) {
-    await page.getByRole("link", { name: `View ${name} case study` }).click();
+    await page.getByRole("link", { name: `View case study for ${name}` }).click();
     await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name + ".");
     await expect(page.getByRole("link", { name: "Visit website" })).toHaveAttribute("href", url);
@@ -350,7 +349,7 @@ test("public project captures, contact links and case-study routes", async ({ pa
     await expect(page.getByRole("button", { name: "Enlarge project screenshot" })).toBeFocused();
     await page.getByRole("link", { name: "Selected work", exact: true }).click();
     await expect(page).toHaveURL(/\/(?:#stack|#work)?$/);
-    await expect(page.getByRole("link", { name: `View ${name} case study` })).toBeFocused();
+    await expect(page.getByRole("link", { name: `View case study for ${name}` })).toBeFocused();
   }
   expect(errors).toEqual([]);
 });
@@ -419,7 +418,7 @@ test("graphics preference, request trace and browser Back preserve their state",
   await architecture.getByRole("button", { name: "Integrations" }).click();
   await expect(architecture.getByRole("heading", { name: "Integrations" })).toBeVisible();
 
-  const project = page.getByRole("link", { name: "View AyuManager Pro case study" });
+  const project = page.getByRole("link", { name: "View case study for AyuManager Pro" });
   await project.click();
   await expect(page).toHaveURL(/ayumanager-pro$/);
   await page.goBack();
@@ -549,4 +548,61 @@ test("mobile touch layout, reduced motion and keyboard menu", async ({ browser }
   await expect(page.locator(".custom-cursor")).toBeHidden();
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test("daylight relights the same live workspace and retains its manual camera and lamp", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.addInitScript(() => sessionStorage.setItem("portfolio-studio-seen", "1"));
+  await page.goto("/");
+  const studio = page.locator('.studio[data-mode="live"]');
+  await expect(studio).toBeVisible({ timeout: 40_000 });
+  const stage = studio.locator(".studio-display");
+  const canvas = await stage.locator("canvas").elementHandle();
+  const monitors = page.getByRole("button", { name: "Monitors", exact: true });
+  await monitors.click();
+  await expect(studio).toHaveAttribute("data-camera", "manual");
+  await page.getByText("Studio controls", { exact: true }).click();
+  const lamp = page.getByRole("button", { name: "Desk lamp", exact: true });
+  await lamp.click();
+  await expect(lamp).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(600);
+  const midnight = await visualFrame(stage);
+
+  const theme = page.getByRole("button", { name: /^Theme preference,/ });
+  await theme.click();
+  await page
+    .getByRole("group", { name: "Theme preference" })
+    .getByRole("button", { name: "Light" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect
+    .poll(async () => frameDifference(page, midnight, await visualFrame(stage)))
+    .toBeGreaterThan(12);
+  await expect(monitors).toHaveAttribute("aria-pressed", "true");
+  await expect(studio).toHaveAttribute("data-camera", "manual");
+  await expect(lamp).toHaveAttribute("aria-pressed", "false");
+  expect(
+    await canvas!.evaluate((node) => node === document.querySelector(".studio-display canvas")),
+  ).toBe(true);
+
+  await page.evaluate(async () => {
+    for (const appearance of ["dark", "light", "dark"]) {
+      localStorage.setItem("portfolio-theme", appearance);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "portfolio-theme",
+          newValue: appearance,
+          storageArea: localStorage,
+        }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 70));
+    }
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(async () => frameDifference(page, midnight, await visualFrame(stage)))
+    .toBeLessThan(1);
+  await expect(lamp).toHaveAttribute("aria-pressed", "false");
 });

@@ -5,6 +5,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, MathUtils, SRGBColorSpace, Vector3, type Group } from "three";
 import { techColor, techIcons } from "@/lib/tech-icons";
 
+import { useTheme } from "./theme";
+import type { ResolvedTheme } from "@/lib/theme";
+
+const orbits = {
+  dark: ["#b4a0ef", "#91b8f3", "#8ecdc3", "#dbb897", "#c3a8e2", "#b4bddc"],
+  light: ["#614f9a", "#386797", "#347b6e", "#975c39", "#7d568f", "#546781"],
+};
+
 function logoTexture(name: string) {
   const element = document.createElement("canvas");
   element.width = element.height = 128;
@@ -69,17 +77,16 @@ function Orbits({
   onSelect,
   onReady,
   onFailure,
-}: Omit<Props, "visible" | "rich">) {
+  resolved,
+}: Omit<Props, "visible" | "rich"> & { resolved: ResolvedTheme }) {
   const tilt = useRef<Group>(null);
   const core = useRef<Group>(null);
   const { invalidate, gl } = useThree();
   const color = useMemo(
-    () =>
-      new Color(
-        ["#b4a0ef", "#91b8f3", "#8ecdc3", "#dbb897", "#c3a8e2", "#b4bddc"][group] ?? "#b4a0ef",
-      ),
-    [group],
+    () => new Color(orbits[resolved][group] ?? orbits[resolved][0]),
+    [resolved, group],
   );
+  const daylight = resolved === "light";
   const nodes = names
     .map((name, index) => ({ name, index }))
     .filter(({ index }) => index !== selected);
@@ -117,7 +124,11 @@ function Orbits({
             rotation={[0.63 + index * 0.2, 0.16 - index * 0.3, 0.31 + index * 0.77]}
           >
             <torusGeometry args={[radius, 0.013, 6, 90]} />
-            <meshBasicMaterial color={color} transparent opacity={0.31 + index * 0.07} />
+            <meshBasicMaterial
+              color={color}
+              transparent
+              opacity={(daylight ? 0.48 : 0.31) + index * 0.07}
+            />
           </mesh>
         ))}
         {nodes.map(({ name, index }, node) => {
@@ -145,11 +156,11 @@ function Orbits({
         <mesh rotation={[0.24, -0.32, 0.12]}>
           <icosahedronGeometry args={[1.25, 0]} />
           <meshStandardMaterial
-            color="#303248"
+            color={daylight ? "#aaa9bd" : "#303248"}
             emissive={color}
-            emissiveIntensity={0.16}
+            emissiveIntensity={daylight ? 0.04 : 0.16}
             metalness={0.56}
-            roughness={0.35}
+            roughness={daylight ? 0.6 : 0.35}
           />
         </mesh>
       </group>
@@ -160,6 +171,7 @@ function Orbits({
 const activeScale = new Vector3(1, 1, 1);
 
 export default function Constellation({ visible, rich, ...props }: Props) {
+  const { resolved } = useTheme();
   return (
     <div className="stack-webgl" aria-hidden="true">
       <Canvas
@@ -168,9 +180,13 @@ export default function Constellation({ visible, rich, ...props }: Props) {
         dpr={[1, rich ? 1.48 : 1.16]}
         gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
       >
-        <ambientLight intensity={1.55} />
-        <directionalLight color="#c9c7ff" intensity={2.8} position={[-3, 4, 5]} />
-        <Orbits {...props} />
+        <ambientLight intensity={resolved === "light" ? 1.8 : 1.55} />
+        <directionalLight
+          color={resolved === "light" ? "#fff3e1" : "#c9c7ff"}
+          intensity={2.8}
+          position={[-3, 4, 5]}
+        />
+        <Orbits {...props} resolved={resolved} />
       </Canvas>
     </div>
   );

@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Command, Search, X } from "lucide-react";
+import { ArrowUpRight, Check, Command, Search, X } from "lucide-react";
 import { personal, projects } from "@/lib/portfolio";
+import { themeNames, type Theme } from "@/lib/theme";
+import { useTheme } from "./theme";
 
-const destinations = [
+type Destination = { label: string } & ({ href: string } | { theme: Theme });
+
+const destinations: Destination[] = [
   { label: "Home", href: "/" },
   { label: "Selected work", href: "/#work" },
   { label: "Professional experience", href: "/#experience" },
@@ -17,6 +21,9 @@ const destinations = [
   ...projects.map((project) => ({ label: project.name, href: `/projects/${project.slug}` })),
   { label: "Contact via email", href: `mailto:${personal.email}` },
   { label: "Contact via WhatsApp", href: personal.whatsapp },
+  { label: "Switch to Dark Mode", theme: "dark" },
+  { label: "Switch to Light Mode", theme: "light" },
+  { label: "Use System Theme", theme: "system" },
 ];
 
 export function QuickNavigation() {
@@ -24,7 +31,8 @@ export function QuickNavigation() {
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const items = useRef<Array<HTMLAnchorElement | null>>([]);
+  const items = useRef<Array<HTMLElement | null>>([]);
+  const { preference, setPreference } = useTheme();
   const [filter, setFilter] = useState("");
   const matches = destinations.filter(({ label }) =>
     label.toLowerCase().includes(filter.trim().toLowerCase()),
@@ -68,7 +76,7 @@ export function QuickNavigation() {
         onClick={open}
       >
         <Command size={15} />
-        <span>Quick links</span>
+        <span>Quick navigation</span>
       </button>
       <dialog
         ref={dialog}
@@ -103,32 +111,52 @@ export function QuickNavigation() {
                 items.current[0]?.click();
               }
             }}
-            placeholder="Find a section, project or contact action"
+            placeholder="Find a section, project or action"
           />
         </label>
+        <p className="quick-preference">Theme preference · {themeNames[preference]}</p>
         <ul className="quick-list">
-          {matches.map(({ label, href }, index) => (
-            <li key={href}>
-              <Link
-                ref={(node) => {
-                  items.current[index] = node;
-                }}
-                href={href}
-                target={href.startsWith("https://") ? "_blank" : undefined}
-                rel={href.startsWith("https://") ? "noopener noreferrer" : undefined}
-                onClick={() => dialog.current?.close()}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    const next = index + (event.key === "ArrowDown" ? 1 : -1);
-                    if (next < 0) input.current?.focus();
-                    else items.current[next % matches.length]?.focus();
-                  }
-                }}
-              >
-                {label}
-                <ArrowUpRight size={15} />
-              </Link>
+          {matches.map((item, index) => (
+            <li
+              key={item.label}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  const next = index + (event.key === "ArrowDown" ? 1 : -1);
+                  if (next < 0) input.current?.focus();
+                  else items.current[next % matches.length]?.focus();
+                }
+              }}
+            >
+              {"theme" in item ? (
+                <button
+                  type="button"
+                  ref={(node) => {
+                    items.current[index] = node;
+                  }}
+                  aria-pressed={preference === item.theme}
+                  onClick={() => {
+                    setPreference(item.theme);
+                    dialog.current?.close();
+                  }}
+                >
+                  {item.label}
+                  {preference === item.theme && <Check size={15} aria-hidden="true" />}
+                </button>
+              ) : (
+                <Link
+                  ref={(node) => {
+                    items.current[index] = node;
+                  }}
+                  href={item.href}
+                  target={item.href.startsWith("https://") ? "_blank" : undefined}
+                  rel={item.href.startsWith("https://") ? "noopener noreferrer" : undefined}
+                  onClick={() => dialog.current?.close()}
+                >
+                  {item.label}
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              )}
             </li>
           ))}
           {!matches.length && <li className="quick-empty">No matching destinations.</li>}

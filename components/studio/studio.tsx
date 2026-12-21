@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { ChevronDown, Mouse, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Monogram } from "@/components/brand";
@@ -22,7 +21,7 @@ export function Studio() {
   const actionsMenu = useRef<HTMLDetailsElement>(null);
   const monitorTimer = useRef<number | undefined>(undefined);
   const [mode, setMode] = useState<"pending" | "loading" | "live" | "fallback">("pending");
-  const { tier: quality } = useGraphics();
+  const { tier: quality, preference: graphics } = useGraphics();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [intro, setIntro] = useState(false);
   const [skip, setSkip] = useState(0);
@@ -166,14 +165,7 @@ export function Studio() {
   return (
     <div className="studio" data-mode={mode} data-quality={quality} data-camera={cameraMode}>
       <div className="studio-display" ref={display}>
-        <Image
-          className="studio-poster"
-          src="/studio-preview.webp"
-          alt=""
-          fill
-          sizes="(max-width: 800px) 95vw, 65vw"
-          preload
-        />
+        <div className="studio-poster" aria-hidden="true" />
         {(mode === "loading" || mode === "live") && (
           <div
             className="studio-canvas"
@@ -186,6 +178,7 @@ export function Studio() {
               <Canvas
                 lite={quality !== "high"}
                 low={quality === "low"}
+                performanceMode={graphics === "performance"}
                 visible={visible}
                 lamp={lamp}
                 tower={tower}

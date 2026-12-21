@@ -138,142 +138,202 @@ export function landscape() {
 
 export type MonitorView = "work" | "stack" | "about";
 
-export function monitorTexture(view: MonitorView, typing: boolean) {
-  return texture(768, 470, (ctx) => {
-    const random = randomSequence(13 + (view === "stack" ? 92 : 6));
-    const dark = ctx.createLinearGradient(0, 0, 768, 470);
-    dark.addColorStop(0, "#111321");
-    dark.addColorStop(1, "#241a3b");
-    ctx.fillStyle = dark;
-    ctx.fillRect(0, 0, 768, 470);
-    ctx.fillStyle = "#302342";
-    ctx.fillRect(0, 0, 768, 34);
-    ["#e79da6", "#e5bf91", "#91cdb9"].forEach((color, i) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(15 + i * 13, 16, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.font = "13px monospace";
-    ctx.fillStyle = "#c7b8da";
-    ctx.fillText(
-      view === "about"
-        ? "studio / overview"
-        : view === "work"
-          ? "workspace / projects.tsx"
-          : "workspace / stack.ts",
-      71,
-      21,
-    );
-    ctx.fillStyle = "#1d192b";
-    ctx.fillRect(0, 34, 107, 419);
-    ctx.font = "11px monospace";
-    for (let i = 0; i < 21; i++) {
-      ctx.fillStyle = i % 4 === 0 ? "#a995be" : "#655974";
-      ctx.fillText(
-        [
-          "⌄  src",
-          "   components",
-          "   app",
-          "   index.ts",
-          "   styles",
-          "   layout.tsx",
-          "   api",
-          "   workspace",
-        ][i % 8],
-        7 + (i % 2) * 5,
-        57 + i * 16,
-      );
-    }
+const monitorPalettes = {
+  dark: {
+    start: "#111321",
+    end: "#241a3b",
+    chrome: "#302342",
+    title: "#c7b8da",
+    sidebar: "#1d192b",
+    sidebarText: "#a995be",
+    faint: "#655974",
+    heading: "#d2bbe9",
+    graph: "#2d2342",
+    rule: "#41334f",
+    line: "#c388ff",
+    area: "#ac62ee",
+    card: "#302640",
+    caption: "#ad91ca",
+    meter: "#6a4b88",
+    syntax: ["#cb9be7", "#7ac8be", "#edc497", "#969cff", "#c4bdd8"],
+    number: "#625971",
+    highlight: "#7753a44f",
+    caret: "#e5c1ff",
+    status: "#513277",
+    statusText: "#e1c8f8",
+  },
+  light: {
+    start: "#fcfaf5",
+    end: "#e6dff0",
+    chrome: "#d7cedf",
+    title: "#4c3b57",
+    sidebar: "#e8e2ec",
+    sidebarText: "#554164",
+    faint: "#6f647a",
+    heading: "#4c3361",
+    graph: "#f9f5fb",
+    rule: "#cfc1d9",
+    line: "#7451a1",
+    area: "#9870bf",
+    card: "#dfd4ea",
+    caption: "#563f70",
+    meter: "#8b6dab",
+    syntax: ["#763597", "#1d6659", "#844522", "#3a4f98", "#493754"],
+    number: "#706779",
+    highlight: "#7859ac29",
+    caret: "#503073",
+    status: "#695082",
+    statusText: "#fffafc",
+  },
+};
 
-    if (view === "about") {
-      ctx.fillStyle = "#d2bbe9";
-      ctx.font = "bold 17px sans-serif";
-      ctx.fillText("Studio overview", 133, 65);
-      ctx.fillStyle = "#2d2342";
-      ctx.fillRect(134, 82, 605, 250);
-      ctx.strokeStyle = "#41334f";
-      for (let i = 0; i < 7; i++) {
-        ctx.beginPath();
-        ctx.moveTo(148, 106 + i * 33);
-        ctx.lineTo(727, 106 + i * 33);
-        ctx.stroke();
+export function createMonitorTexture() {
+  return texture(768, 470, () => {});
+}
+
+export function paintMonitor(
+  screen: CanvasTexture,
+  view: MonitorView,
+  typing: boolean,
+  theme: keyof typeof monitorPalettes,
+) {
+  const ctx: CanvasRenderingContext2D | null = screen.image.getContext("2d");
+  if (!ctx) return;
+  const palette = monitorPalettes[theme];
+  const random = randomSequence(13 + (view === "stack" ? 92 : 6));
+  const editor = ctx.createLinearGradient(0, 0, 768, 470);
+  editor.addColorStop(0, palette.start);
+  editor.addColorStop(1, palette.end);
+  ctx.fillStyle = editor;
+  ctx.fillRect(0, 0, 768, 470);
+  ctx.fillStyle = palette.chrome;
+  ctx.fillRect(0, 0, 768, 34);
+  ["#e79da6", "#e5bf91", "#91cdb9"].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(15 + i * 13, 16, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.font = "13px monospace";
+  ctx.fillStyle = palette.title;
+  ctx.fillText(
+    view === "about"
+      ? "studio / overview"
+      : view === "work"
+        ? "workspace / projects.tsx"
+        : "workspace / stack.ts",
+    71,
+    21,
+  );
+  ctx.fillStyle = palette.sidebar;
+  ctx.fillRect(0, 34, 107, 419);
+  ctx.font = "11px monospace";
+  for (let i = 0; i < 21; i++) {
+    ctx.fillStyle = i % 4 === 0 ? palette.sidebarText : palette.faint;
+    ctx.fillText(
+      [
+        "⌄  src",
+        "   components",
+        "   app",
+        "   index.ts",
+        "   styles",
+        "   layout.tsx",
+        "   api",
+        "   workspace",
+      ][i % 8],
+      7 + (i % 2) * 5,
+      57 + i * 16,
+    );
+  }
+
+  if (view === "about") {
+    ctx.fillStyle = palette.heading;
+    ctx.font = "bold 17px sans-serif";
+    ctx.fillText("Studio overview", 133, 65);
+    ctx.fillStyle = palette.graph;
+    ctx.fillRect(134, 82, 605, 250);
+    ctx.strokeStyle = palette.rule;
+    for (let i = 0; i < 7; i++) {
+      ctx.beginPath();
+      ctx.moveTo(148, 106 + i * 33);
+      ctx.lineTo(727, 106 + i * 33);
+      ctx.stroke();
+    }
+    const points = [274, 251, 263, 218, 188, 237, 210, 158, 199, 133, 157];
+    const line = new Path2D();
+    line.moveTo(148, points[0]);
+    for (let i = 1; i < points.length; i++)
+      line.quadraticCurveTo(148 + (i - 0.45) * 57, points[i - 1], 148 + i * 57, points[i]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.line;
+    ctx.stroke(line);
+    line.lineTo(718, 315);
+    line.lineTo(148, 315);
+    line.closePath();
+    const fill = ctx.createLinearGradient(0, 120, 0, 320);
+    fill.addColorStop(0, palette.area + "8a");
+    fill.addColorStop(1, palette.area + "05");
+    ctx.fillStyle = fill;
+    ctx.fill(line);
+    ["FULL-STACK", "PRODUCT", "AHMEDABAD"].forEach((label, i) => {
+      ctx.fillStyle = palette.card;
+      ctx.fillRect(133 + i * 202, 350, 185, 85);
+      ctx.fillStyle = palette.caption;
+      ctx.font = "13px monospace";
+      ctx.fillText(label, 149 + i * 202, 380);
+      ctx.fillStyle = palette.meter;
+      ctx.fillRect(149 + i * 202, 397, 119, 4);
+    });
+  } else {
+    const snippets = [
+      ["import ", "{ createWorkspace } ", "from ", '"./studio"'],
+      ["export ", "const ", "workspace ", "= { "],
+      ["  name: ", '"Beyond the Code",'],
+      ["  owner: ", '"Parth Panchal",'],
+      ["  location: ", '"Ahmedabad, India",'],
+      ["  async ", "initialize", "(context) {"],
+      ["    return ", "await ", "context", ".connect();"],
+      ["  },", " ", " ", " "],
+      ["  render", "({ scene, camera }) {"],
+      ["    const ", "environment ", "= ", "scene.setup();"],
+      ["    environment", ".configure", "({", " quality });"],
+      ["    return ", "camera", ".focus", "(environment);"],
+      ["  }", " ", " ", " "],
+      ["};", " ", " ", " "],
+    ];
+    const colors = palette.syntax;
+    ctx.font = "12px monospace";
+    for (let i = 0; i < 26; i++) {
+      const y = 55 + i * 15;
+      ctx.fillStyle = palette.number;
+      ctx.fillText(String(i + 1).padStart(2, " "), 118, y);
+      if (i === 18 && typing) {
+        ctx.fillStyle = palette.highlight;
+        ctx.fillRect(143, y - 11, 585, 14);
       }
-      const points = [274, 251, 263, 218, 188, 237, 210, 158, 199, 133, 157];
-      const line = new Path2D();
-      line.moveTo(148, points[0]);
-      for (let i = 1; i < points.length; i++)
-        line.quadraticCurveTo(148 + (i - 0.45) * 57, points[i - 1], 148 + i * 57, points[i]);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#c388ff";
-      ctx.stroke(line);
-      line.lineTo(718, 315);
-      line.lineTo(148, 315);
-      line.closePath();
-      const fill = ctx.createLinearGradient(0, 120, 0, 320);
-      fill.addColorStop(0, "#ac62ee8a");
-      fill.addColorStop(1, "#ac62ee05");
-      ctx.fillStyle = fill;
-      ctx.fill(line);
-      ["FULL-STACK", "PRODUCT", "AHMEDABAD"].forEach((label, i) => {
-        ctx.fillStyle = "#302640";
-        ctx.fillRect(133 + i * 202, 350, 185, 85);
-        ctx.fillStyle = "#ad91ca";
-        ctx.font = "13px monospace";
-        ctx.fillText(label, 149 + i * 202, 380);
-        ctx.fillStyle = "#6a4b88";
-        ctx.fillRect(149 + i * 202, 397, 119, 4);
+      const parts = snippets[(i + (view === "stack" ? 5 : 0)) % snippets.length];
+      let x = 149 + (i % 7 === 0 ? 26 : 0);
+      parts.forEach((part, index) => {
+        ctx.fillStyle = colors[(index + Math.floor(random() * 3)) % colors.length];
+        ctx.fillText(part, x, y);
+        x += ctx.measureText(part).width;
       });
-    } else {
-      const snippets = [
-        ["import ", "{ createWorkspace } ", "from ", '"./studio"'],
-        ["export ", "const ", "workspace ", "= { "],
-        ["  name: ", '"Beyond the Code",'],
-        ["  owner: ", '"Parth Panchal",'],
-        ["  location: ", '"Ahmedabad, India",'],
-        ["  async ", "initialize", "(context) {"],
-        ["    return ", "await ", "context", ".connect();"],
-        ["  },", " ", " ", " "],
-        ["  render", "({ scene, camera }) {"],
-        ["    const ", "environment ", "= ", "scene.setup();"],
-        ["    environment", ".configure", "({", " quality });"],
-        ["    return ", "camera", ".focus", "(environment);"],
-        ["  }", " ", " ", " "],
-        ["};", " ", " ", " "],
-      ];
-      const colors = ["#cb9be7", "#7ac8be", "#edc497", "#969cff", "#c4bdd8"];
-      ctx.font = "12px monospace";
-      for (let i = 0; i < 26; i++) {
-        const y = 55 + i * 15;
-        ctx.fillStyle = "#625971";
-        ctx.fillText(String(i + 1).padStart(2, " "), 118, y);
-        if (i === 18 && typing) {
-          ctx.fillStyle = "#7753a44f";
-          ctx.fillRect(143, y - 11, 585, 14);
-        }
-        const parts = snippets[(i + (view === "stack" ? 5 : 0)) % snippets.length];
-        let x = 149 + (i % 7 === 0 ? 26 : 0);
-        parts.forEach((part, index) => {
-          ctx.fillStyle = colors[(index + Math.floor(random() * 3)) % colors.length];
-          ctx.fillText(part, x, y);
-          x += ctx.measureText(part).width;
-        });
-        if (i === 18 && typing) {
-          ctx.fillStyle = "#e5c1ff";
-          ctx.fillRect(x + 2, y - 10, 2, 12);
-        }
-      }
-      for (let i = 0; i < 62; i++) {
-        ctx.fillStyle = colors[i % colors.length] + "58";
-        ctx.fillRect(674 + (i % 3) * 4, 49 + i * 2.1, random() * 38 + 5, 1);
+      if (i === 18 && typing) {
+        ctx.fillStyle = palette.caret;
+        ctx.fillRect(x + 2, y - 10, 2, 12);
       }
     }
-    ctx.fillStyle = "#513277";
-    ctx.fillRect(0, 452, 768, 18);
-    ctx.fillStyle = "#e1c8f8";
-    ctx.font = "10px monospace";
-    ctx.fillText("main  ·  workspace online", 12, 465);
-  });
+    for (let i = 0; i < 62; i++) {
+      ctx.fillStyle = colors[i % colors.length] + "58";
+      ctx.fillRect(674 + (i % 3) * 4, 49 + i * 2.1, random() * 38 + 5, 1);
+    }
+  }
+  ctx.fillStyle = palette.status;
+  ctx.fillRect(0, 452, 768, 18);
+  ctx.fillStyle = palette.statusText;
+  ctx.font = "10px monospace";
+  ctx.fillText("main  ·  workspace online", 12, 465);
+  screen.needsUpdate = true;
 }
 
 export function tileTexture() {

@@ -80,7 +80,8 @@ export function Cursor() {
         setVisible(false);
         return;
       }
-      const tone = target.closest('[data-cursor-tone="light"]') ? "light" : "dark";
+      const tone =
+        target.closest<HTMLElement>("[data-cursor-tone]")?.dataset.cursorTone ?? "surface";
       if (marker!.dataset.tone !== tone) marker!.dataset.tone = tone;
       const interactive = target.closest<HTMLElement>(interactiveTargets);
       const kind = dragging

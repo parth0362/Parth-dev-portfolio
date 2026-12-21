@@ -6,7 +6,28 @@ import { ExtrudeGeometry, MathUtils, Shape, type Group } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ArchitectureScene } from "./architecture-scene";
 
+import { useTheme } from "./theme";
+
 type Scene = "education" | "contact" | "architecture";
+
+const lighting = {
+  dark: {
+    ambient: "#d4b4ee",
+    key: "#fff0dd",
+    rim: "#ad99ff",
+    bounce: "#d3bbf4",
+    fill: 1.35,
+    rimPower: 2.7,
+  },
+  light: {
+    ambient: "#dce8f4",
+    key: "#fff1da",
+    rim: "#d0d9ee",
+    bounce: "#e3d9ed",
+    fill: 1.8,
+    rimPower: 1.5,
+  },
+};
 
 function Metal({ color, roughness = 0.28 }: { color: string; roughness?: number }) {
   return <meshStandardMaterial color={color} metalness={0.68} roughness={roughness} />;
@@ -85,6 +106,8 @@ function billetShape() {
 }
 
 function Signature() {
+  const { resolved } = useTheme();
+  const daylight = resolved === "light";
   const shape = useMemo(() => billetShape(), []);
   const pieces = useRef<Group>(null);
   const elapsed = useRef(0);
@@ -102,10 +125,10 @@ function Signature() {
     <Axis rest={[0.14, -0.35, -0.09]}>
       <group ref={pieces} position={[0.16, 0, 0.22]} scale={1.28}>
         <mesh geometry={shape} position={[-1.06, 0.12, 0.2]}>
-          <Metal color="#d3b9ed" roughness={0.31} />
+          <Metal color={daylight ? "#bfc4d0" : "#d3b9ed"} roughness={daylight ? 0.48 : 0.31} />
         </mesh>
         <mesh geometry={shape} position={[1.15, -0.15, -0.1]}>
-          <Metal color="#a8acd9" roughness={0.32} />
+          <Metal color={daylight ? "#a8a2bd" : "#a8acd9"} roughness={daylight ? 0.47 : 0.32} />
         </mesh>
       </group>
       <mesh rotation={[1.19, 0.33, -0.18]}>
@@ -121,15 +144,21 @@ function Signature() {
 }
 
 function Diploma() {
+  const { resolved } = useTheme();
+  const daylight = resolved === "light";
   return (
     <Axis rest={[0.35, -0.4, -0.26]}>
-      <Bevel size={[2.64, 0.3, 1.83]} color="#392952" position={[0, -0.49, 0]} />
+      <Bevel
+        size={[2.64, 0.3, 1.83]}
+        color={daylight ? "#a99dbb" : "#392952"}
+        position={[0, -0.49, 0]}
+      />
       <Bevel size={[2.58, 0.075, 1.77]} color="#d0b9ab" position={[0, -0.335, 0]} radius={0.023} />
       <group rotation={[0, 0.64, 0]} position={[0.15, 0.22, 0.03]}>
         <Bevel size={[1.95, 0.19, 1.95]} color="#b69ce2" />
         <mesh position={[0, -0.26, 0]}>
           <cylinderGeometry args={[0.71, 0.55, 0.36, 34]} />
-          <Metal color="#65537d" />
+          <Metal color={daylight ? "#777389" : "#65537d"} />
         </mesh>
         <mesh position={[0.76, -0.15, 0.72]}>
           <cylinderGeometry args={[0.035, 0.035, 0.55, 10]} />
@@ -177,6 +206,8 @@ export default function SpatialCanvas({
   onReady: () => void;
   onFailure: () => void;
 }) {
+  const { resolved } = useTheme();
+  const palette = lighting[resolved];
   return (
     <Canvas
       frameloop="demand"
@@ -189,10 +220,10 @@ export default function SpatialCanvas({
       }}
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
     >
-      <ambientLight color="#d4b4ee" intensity={1.35} />
-      <directionalLight color="#fff0dd" intensity={3.6} position={[-3, 4, 5]} />
-      <directionalLight color="#ad99ff" intensity={2.7} position={[4, -1, 1]} />
-      <pointLight color="#d3bbf4" intensity={12} position={[0, 2.3, 2.7]} />
+      <ambientLight color={palette.ambient} intensity={palette.fill} />
+      <directionalLight color={palette.key} intensity={3.6} position={[-3, 4, 5]} />
+      <directionalLight color={palette.rim} intensity={palette.rimPower} position={[4, -1, 1]} />
+      <pointLight color={palette.bounce} intensity={12} position={[0, 2.3, 2.7]} />
       <Suspense fallback={null}>
         {scene === "contact" && <Signature />}
         {scene === "education" && <Diploma />}

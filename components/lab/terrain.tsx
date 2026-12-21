@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { BufferAttribute, Color, PlaneGeometry } from "three";
+import { useTheme } from "../theme";
 import { heightField } from "./height-field";
 
 export default function Terrain({
@@ -18,6 +19,8 @@ export default function Terrain({
   wireframe: boolean;
   lite: boolean;
 }) {
+  const { resolved } = useTheme();
+  const daylight = resolved === "light";
   return (
     <Canvas
       camera={{ position: [0, 3.4, 6.5], fov: 44, near: 0.1, far: 30 }}
@@ -27,10 +30,24 @@ export default function Terrain({
       fallback={null}
       style={{ touchAction: "pan-y" }}
     >
-      <ambientLight intensity={1.04} color="#a0adbf" />
-      <directionalLight position={[-3, 5, 4]} color="#bdebd6" intensity={3.3} />
-      <directionalLight position={[4, 0.2, -4]} color="#a9c5f1" intensity={1.8} />
-      <Surface strength={strength} frequency={frequency} wireframe={wireframe} lite={lite} />
+      <ambientLight intensity={daylight ? 1.42 : 1.04} color={daylight ? "#e0ede9" : "#a0adbf"} />
+      <directionalLight
+        position={[-3, 5, 4]}
+        color={daylight ? "#fff2dc" : "#bdebd6"}
+        intensity={3.3}
+      />
+      <directionalLight
+        position={[4, 0.2, -4]}
+        color={daylight ? "#bfcdc6" : "#a9c5f1"}
+        intensity={daylight ? 1.1 : 1.8}
+      />
+      <Surface
+        strength={strength}
+        frequency={frequency}
+        wireframe={wireframe}
+        lite={lite}
+        daylight={daylight}
+      />
     </Canvas>
   );
 }
@@ -40,11 +57,13 @@ function Surface({
   frequency,
   wireframe,
   lite,
+  daylight,
 }: {
   strength: number;
   frequency: number;
   wireframe: boolean;
   lite: boolean;
+  daylight: boolean;
 }) {
   const geometry = useMemo(() => {
     const mesh = new PlaneGeometry(6.7, 4.3, lite ? 48 : 96, lite ? 32 : 63);
@@ -75,12 +94,17 @@ function Surface({
     <group rotation={[0, -0.2, 0]} position={[0, -0.13, 0]}>
       {!wireframe && (
         <mesh geometry={geometry}>
-          <meshStandardMaterial vertexColors roughness={0.47} metalness={0.38} />
+          <meshStandardMaterial
+            vertexColors
+            color={daylight ? "#dce3c5" : "#ffffff"}
+            roughness={daylight ? 0.76 : 0.47}
+            metalness={daylight ? 0.08 : 0.38}
+          />
         </mesh>
       )}
       <mesh geometry={geometry} position={[0, 0.006, 0]}>
         <meshBasicMaterial
-          color="#d3efeb"
+          color={daylight ? "#245b51" : "#d3efeb"}
           wireframe
           transparent
           opacity={wireframe ? 0.47 : 0.11}

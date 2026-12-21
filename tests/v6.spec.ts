@@ -162,7 +162,7 @@ test("featured links, hero spacing, narrow layout and staging headers", async ({
   expect(rejectedTrap.status()).toBe(400);
   for (const project of projects) {
     const link = page.getByRole("link", {
-      name: `Visit ${project.name} website (opens in a new tab)`,
+      name: `Visit website for ${project.name} (opens in a new tab)`,
     });
     await expect(link).toHaveAttribute("href", project.url);
     await expect(link).toHaveAttribute("target", "_blank");
@@ -229,6 +229,15 @@ test("stack travel gives each category a balanced interval and manual selection 
   await follow.evaluate((button) => button.focus({ preventScroll: true }));
   await follow.press("Enter");
   await expect(composition).toHaveAttribute("data-category", "Integrations");
+  const following = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Control+k");
+  const command = page.getByRole("textbox", { name: "Search destinations" });
+  await command.fill("light mode");
+  await command.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(composition).toHaveAttribute("data-category", "Integrations");
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  expect(Math.abs((await page.evaluate(() => scrollY)) - following)).toBeLessThan(2);
 });
 
 test("pointer spotlight follows the mouse and respects reduced motion", async ({ page }) => {

@@ -1,7 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  useSyncExternalStore,
+} from "react";
 import { ArrowUpRight } from "lucide-react";
 import { techGroups } from "@/lib/portfolio";
 import { techColor, techIcons } from "@/lib/tech-icons";
@@ -28,7 +35,11 @@ function watchMotion(listener: () => void) {
 function TechnologyLogo({ name }: { name: string }) {
   const icon = techIcons[name];
   return icon ? (
-    <svg aria-hidden="true" viewBox="0 0 24 24" style={{ color: techColor(name) }}>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      style={{ "--tech-brand": techColor(name) } as CSSProperties}
+    >
       <path fill="currentColor" d={icon.path} />
     </svg>
   ) : (

@@ -38,7 +38,9 @@ export function ProjectVisual({ project, detail = false }: { project: Project; d
     <figure className={`project-artwork art-${art} ${detail ? "art-detail" : ""}`}>
       <div
         className="art-surface"
-        data-cursor-tone={art === "ayumanager-pro" ? "light" : undefined}
+        data-cursor-tone={
+          art === "ayumanager-pro" || art === "ayurved-college-management" ? "light" : "dark-art"
+        }
       >
         {art === "beige-ai" && (
           <>

@@ -116,7 +116,7 @@ export default async function ProjectPage({ params }: Props) {
                   className="text-link"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Visit website"
+                  aria-label={`Visit website · ${project.domain} (opens in a new tab)`}
                 >
                   {project.domain} <ArrowUpRight size={17} />
                 </a>

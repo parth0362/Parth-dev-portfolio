@@ -2,11 +2,6 @@
 
 :root {
   color-scheme: dark;
-  --background: #090a10;
-  --ink: #f6f4fc;
-  --muted: #b2aec2;
-  --accent: #c0aaff;
-  --line: #2a293a;
   --edge: clamp(20px, 5vw, 118px);
   --nav-height: 75px;
   --mono: "Geist Mono Variable", monospace;
@@ -36,11 +31,11 @@ button {
   display: none !important;
 }
 ::selection {
-  background: #cbb6ff;
-  color: #110b1e;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 :focus-visible {
-  outline: 2px solid #d6c1ff;
+  outline: 2px solid var(--focus);
   outline-offset: 5px;
 }
 main:focus {
@@ -65,7 +60,7 @@ main:focus {
   font-family: var(--mono);
 }
 .eyebrow {
-  color: #d1c0f9;
+  color: var(--accent);
   font-size: clamp(0.68rem, 0.76vw, 1.02rem);
   font-weight: 500;
   text-transform: uppercase;
@@ -78,8 +73,8 @@ main:focus {
   top: 12px;
   left: 12px;
   padding: 10px 18px;
-  color: #140d20;
-  background: #e3d2ff;
+  color: var(--on-primary);
+  background: var(--primary);
   border-radius: 7px;
   transform: translateY(-160%);
 }
@@ -92,8 +87,8 @@ main:focus {
   z-index: 20;
   top: 0;
   height: var(--nav-height);
-  background: #0a0a11e8;
-  border-bottom: 1px solid #b6a8d719;
+  background: color-mix(in srgb, var(--nav-surface) 91%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-ink) 10%, transparent);
   backdrop-filter: blur(14px);
 }
 .nav-inner {
@@ -112,10 +107,10 @@ main:focus {
 .brand-icon {
   width: 44px;
   height: 36px;
-  color: #d9c1ff;
+  color: var(--accent);
 }
 .brand-name {
-  border-left: 1px solid #b9a5df6e;
+  border-left: 1px solid color-mix(in srgb, var(--border-ink) 43%, transparent);
   padding-left: 13px;
   font-size: clamp(0.98rem, 1.14vw, 1.47rem);
   font-weight: 650;
@@ -126,7 +121,7 @@ main:focus {
   display: flex;
   align-items: center;
   gap: clamp(22px, 3.2vw, 70px);
-  color: #d1cce0;
+  color: var(--muted);
   font-size: clamp(0.86rem, 1vw, 1.2rem);
 }
 .desktop-nav a {
@@ -147,7 +142,7 @@ main:focus {
 }
 .desktop-nav a:hover,
 .desktop-nav [aria-current] {
-  color: #f5eaff;
+  color: var(--ink);
 }
 .desktop-nav a:hover::after,
 .desktop-nav [aria-current]::after {
@@ -162,11 +157,11 @@ main:focus {
   align-items: center;
   justify-content: center;
   gap: 11px;
-  border: 1px solid #5c4d78;
+  border: 1px solid var(--line-strong);
   border-radius: 7px;
   padding: 10px clamp(12px, 1.3vw, 30px);
   min-height: 46px;
-  color: #f6efff;
+  color: var(--ink);
   font-size: clamp(0.88rem, 1vw, 1.12rem);
   font-weight: 570;
   transition:
@@ -182,20 +177,20 @@ main:focus {
 }
 .nav-contact:hover,
 .button-outline:hover {
-  background: #251d39;
-  border-color: #a186c9;
+  background: var(--elevated);
+  border-color: var(--focus);
 }
 .button {
   min-height: clamp(46px, 3.55vw, 70px);
 }
 .button-primary {
-  color: #160c29;
-  background: #cbb5ff;
-  border-color: #e2d2ff;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 .button-primary:hover {
-  background: #e1d1ff;
-  box-shadow: 0 0 26px #c49bff3a;
+  background: var(--primary-hover);
+  box-shadow: 0 0 26px var(--primary-hover);
 }
 [data-magnetic] {
   translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
@@ -218,9 +213,13 @@ main:focus {
   z-index: -2;
   inset: 0 calc(var(--edge) * -1);
   background:
-    radial-gradient(ellipse at 72% 23%, #232143a1, transparent 47%),
-    radial-gradient(ellipse at 94% 5%, #23142c, transparent 34%),
-    linear-gradient(180deg, #0c0b15 0, #090a10 85%);
+    radial-gradient(
+      ellipse at 72% 23%,
+      color-mix(in srgb, var(--wash-blue) 63%, transparent),
+      transparent 47%
+    ),
+    radial-gradient(ellipse at 94% 5%, var(--surface), transparent 34%),
+    linear-gradient(180deg, var(--background) 0, var(--background) 85%);
 }
 .hero-copy {
   grid-area: copy;
@@ -238,10 +237,10 @@ main:focus {
   pointer-events: auto;
 }
 .hero-eyebrow {
-  color: #dfd0f9;
+  color: var(--accent);
 }
 .hero-eyebrow span {
-  color: #8872b3;
+  color: var(--muted);
   padding-inline: 0.22em;
 }
 .hero h1 {
@@ -268,7 +267,7 @@ main:focus {
   width: max-content;
 }
 .hero-surname > span {
-  background: linear-gradient(104deg, #dfd2ff 1%, #a28af1 55%, #dbb7f3 87%);
+  background: linear-gradient(104deg, var(--accent) 1%, var(--accent) 55%, var(--accent) 87%);
   background-clip: text;
   color: transparent;
 }
@@ -283,7 +282,7 @@ main:focus {
   margin-top: 0.8em;
   max-width: 30ch;
   font-size: clamp(1rem, 1.38vw, 1.75rem);
-  color: #c9c3db;
+  color: var(--muted);
   line-height: 1.47;
 }
 .hero-actions {
@@ -296,7 +295,7 @@ main:focus {
   position: absolute;
   bottom: clamp(26px, 4vw, 78px);
   left: 0;
-  color: #bdb3d4;
+  color: var(--muted);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -306,7 +305,7 @@ main:focus {
 }
 .hero-scroll svg {
   box-sizing: content-box;
-  border: 1px solid #b8a6e84f;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 31%, transparent);
   padding: 9px;
   border-radius: 50%;
   transition: transform 0.24s;
@@ -339,11 +338,15 @@ main:focus {
   inset: 2% 1% 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse at 55% 48%, #4c366f64, transparent 62%),
+    radial-gradient(
+      ellipse at 55% 48%,
+      color-mix(in srgb, var(--wash-blue) 39%, transparent),
+      transparent 62%
+    ),
     repeating-radial-gradient(
       ellipse at 57% 62%,
       transparent 0 74px,
-      #b4aaff23 75px 76px,
+      color-mix(in srgb, var(--grid-ink) 14%, transparent) 75px 76px,
       transparent 77px 113px
     );
   mask-image: radial-gradient(ellipse at 56% 49%, #000, #000a 60%, transparent 79%);
@@ -356,8 +359,18 @@ main:focus {
   height: 38%;
   z-index: -1;
   background:
-    repeating-linear-gradient(0deg, transparent 0 37px, #7d70b238 38px, transparent 39px 45px),
-    repeating-linear-gradient(90deg, transparent 0 56px, #7d70b230 57px, transparent 58px 69px);
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 37px,
+      color-mix(in srgb, var(--grid-ink) 22%, transparent) 38px,
+      transparent 39px 45px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 56px,
+      color-mix(in srgb, var(--grid-ink) 19%, transparent) 57px,
+      transparent 58px 69px
+    );
   transform: perspective(470px) rotateX(57deg) rotateZ(-8deg);
   mask-image: radial-gradient(ellipse, #000b, transparent 74%);
 }
@@ -383,7 +396,7 @@ main:focus {
   display: block;
 }
 .studio-poster {
-  object-fit: contain;
+  background: var(--studio-preview) center / contain no-repeat;
   pointer-events: none;
 }
 .studio[data-mode="live"] .studio-poster,
@@ -398,7 +411,7 @@ main:focus {
   align-items: center;
   gap: 5px 13px;
   padding-inline: 8px;
-  color: #d5cce9;
+  color: var(--accent);
   font-size: 0.81rem;
 }
 .studio-controls button,
@@ -417,21 +430,21 @@ main:focus {
 }
 .studio-controls button:hover,
 .studio-controls summary:hover {
-  color: #fff;
+  color: var(--ink);
 }
 .drag-hint {
-  color: #b8adc9;
-  border-right: 1px solid #9c83ce3d;
+  color: var(--muted);
+  border-right: 1px solid color-mix(in srgb, var(--border-ink) 24%, transparent);
 }
 .studio-shot-list {
   display: flex;
   gap: 1px;
   padding-inline: 5px;
-  border-inline: 1px solid #9c83ce3d;
+  border-inline: 1px solid color-mix(in srgb, var(--border-ink) 24%, transparent);
 }
 .studio-shot-list button[aria-pressed="true"] {
-  color: #f3e9ff;
-  box-shadow: inset 0 -1px #cbb0fd;
+  color: var(--ink);
+  box-shadow: inset 0 -1px var(--bloom);
 }
 .studio-controls details {
   position: relative;
@@ -452,10 +465,10 @@ main:focus {
   min-width: 181px;
   width: max-content;
   padding: 7px;
-  border: 1px solid #51406d;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: #15101f;
-  box-shadow: 0 10px 35px #0009;
+  background: var(--surface);
+  box-shadow: 0 10px 35px color-mix(in srgb, var(--shadow) 60%, transparent);
 }
 .studio-action-list a,
 .studio-action-list button {
@@ -469,17 +482,17 @@ main:focus {
 }
 .studio-action-list a:hover,
 .studio-action-list button:hover {
-  background: #2a2140;
+  background: var(--elevated);
 }
 .studio-hint,
 .skip-intro {
   position: absolute;
   right: 3%;
-  border: 1px solid #b491e77d;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 49%, transparent);
   border-radius: 5px;
   padding: 7px 10px;
-  background: #151023ee;
-  color: #f5eaff;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  color: var(--ink);
   font-size: 0.76rem;
 }
 .studio-hint {
@@ -495,8 +508,8 @@ main:focus {
   top: 12%;
   left: 12%;
   width: clamp(42px, 7vw, 109px);
-  color: #e5ccff;
-  filter: drop-shadow(0 0 18px #c899ff);
+  color: var(--accent);
+  filter: drop-shadow(0 0 18px var(--bloom));
   pointer-events: none;
   animation: studio-mark 0.95s ease both;
 }
@@ -538,7 +551,7 @@ main:focus {
 .selected-work {
   padding-block: clamp(54px, 8vw, 170px) clamp(64px, 9vw, 200px);
   border-block: 1px solid var(--line);
-  background: linear-gradient(180deg, #0d0d16, #0a0a11 70%);
+  background: linear-gradient(180deg, var(--background), var(--background) 70%);
 }
 .project-gallery {
   display: flex;
@@ -596,7 +609,7 @@ main:focus {
 }
 .project-feature-copy .project-feature-role {
   margin-bottom: 0.68em;
-  color: #ded4ed !important;
+  color: var(--accent) !important;
 }
 .project-feature-role span {
   color: var(--accent);
@@ -611,9 +624,9 @@ main:focus {
   max-width: 100%;
   min-height: 42px;
   padding: 0.26em 0;
-  color: #ece1ff;
+  color: var(--accent);
   font-size: clamp(0.9rem, 1.1vw, 1.3rem);
-  border-bottom: 1px solid #9f80d468;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-ink) 41%, transparent);
   transition:
     color 0.2s,
     gap 0.25s;
@@ -621,32 +634,39 @@ main:focus {
 .text-link:hover,
 .company-link:hover {
   gap: 12px;
-  color: #fff;
+  color: var(--ink);
 }
 .project-feature-copy .text-link {
   margin-top: clamp(13px, 2vw, 42px);
 }
 
 .experience-section {
-  background: radial-gradient(ellipse at 96% 30%, #17213983, transparent 63%), #0c0d15;
+  background:
+    radial-gradient(
+      ellipse at 96% 30%,
+      color-mix(in srgb, var(--wash-blue) 51%, transparent),
+      transparent 63%
+    ),
+    var(--background);
 }
 .experience-grid {
   display: grid;
   position: relative;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1px;
-  border: 1px solid #38324a;
-  background: #38324a;
+  border: 1px solid var(--line-strong);
+  background: var(--interactive);
 }
 .experience-role {
   min-width: 0;
   position: relative;
   isolation: isolate;
   padding: clamp(23px, 4vw, 90px);
-  background: radial-gradient(ellipse at 6% -3%, #33214b, transparent 58%), #11101c;
+  background:
+    radial-gradient(ellipse at 6% -3%, var(--wash-blue), transparent 58%), var(--background);
 }
 .experience-revurge {
-  background: radial-gradient(ellipse at 97% 0%, #22324d, transparent 57%), #10121d;
+  background: radial-gradient(ellipse at 97% 0%, var(--wash-blue), transparent 57%), var(--surface);
 }
 .experience-role::before {
   content: "";
@@ -654,11 +674,11 @@ main:focus {
   inset: 0 0 auto;
   height: 2px;
   opacity: 0.8;
-  background: linear-gradient(90deg, #bfa4f3, transparent 75%);
+  background: linear-gradient(90deg, var(--accent), transparent 75%);
 }
 .experience-revurge::before {
   transform: scaleX(-1);
-  background: linear-gradient(90deg, #91b1f7, transparent 75%);
+  background: linear-gradient(90deg, var(--accent), transparent 75%);
 }
 .role-status {
   display: flex;
@@ -672,7 +692,7 @@ main:focus {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #e0e2f3;
+  color: var(--success);
   font-size: 0.77rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
@@ -681,8 +701,8 @@ main:focus {
   width: 0.53em;
   height: 0.53em;
   border-radius: 50%;
-  background: #a5dfba;
-  box-shadow: 0 0 12px #88d1a465;
+  background: var(--success);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--success) 40%, transparent);
 }
 .experience-role h3 {
   font-size: clamp(2rem, 3.85vw, 6.2rem);
@@ -693,7 +713,7 @@ main:focus {
 }
 .role-title {
   margin-top: 0.52em;
-  color: #d6c7f3;
+  color: var(--accent);
   font-size: clamp(1rem, 1.55vw, 1.9rem);
 }
 .role-summary,
@@ -714,13 +734,13 @@ main:focus {
 }
 .role-areas li {
   padding: 6px 8px;
-  border: 1px solid #b29ad443;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 26%, transparent);
   font: 400 clamp(0.62rem, 0.73vw, 0.94rem)/1.4 var(--mono);
-  color: #ded4ee;
+  color: var(--accent);
 }
 .role-project {
   margin-top: 23px;
-  border-top: 1px solid #a18fc237;
+  border-top: 1px solid color-mix(in srgb, var(--border-ink) 22%, transparent);
   padding-top: 4px;
 }
 .role-project .text-link {
@@ -728,14 +748,20 @@ main:focus {
 }
 .company-link {
   margin-top: 17px;
-  color: #b9c9ed;
+  color: var(--cool);
   font-size: 0.89rem;
 }
 
 .stack-section {
   padding-top: clamp(62px, 8vw, 168px);
   border-top: 1px solid var(--line);
-  background: radial-gradient(ellipse at 15% 62%, #211735a8, transparent 48%), #090a10;
+  background:
+    radial-gradient(
+      ellipse at 15% 62%,
+      color-mix(in srgb, var(--surface) 66%, transparent),
+      transparent 48%
+    ),
+    var(--background);
 }
 .stack-composition {
   display: grid;
@@ -751,8 +777,16 @@ main:focus {
   min-height: 400px;
   aspect-ratio: 1.27;
   background:
-    radial-gradient(ellipse at 51% 45%, #30204f80, transparent 67%),
-    radial-gradient(ellipse at 53% 51%, #3d355a3d, transparent 76%);
+    radial-gradient(
+      ellipse at 51% 45%,
+      color-mix(in srgb, var(--wash-blue) 50%, transparent),
+      transparent 67%
+    ),
+    radial-gradient(
+      ellipse at 53% 51%,
+      color-mix(in srgb, var(--wash-blue) 24%, transparent),
+      transparent 76%
+    );
 }
 .stack-stage::after {
   pointer-events: none;
@@ -761,8 +795,12 @@ main:focus {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(#9088b31c 1px, transparent 1px),
-    linear-gradient(90deg, #9088b31c 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--wash-blue) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--wash-blue) 11%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 42px 42px;
   mask-image: radial-gradient(ellipse, #0009, transparent 72%);
 }
@@ -783,7 +821,7 @@ main:focus {
 }
 .stack-orbit-preview > span {
   position: absolute;
-  border: 1px solid #9780ca70;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 44%, transparent);
   width: 58%;
   height: 34%;
   border-radius: 50%;
@@ -793,20 +831,20 @@ main:focus {
   width: 52%;
   height: 42%;
   transform: rotate(22deg);
-  border-color: #6675ae90;
+  border-color: color-mix(in srgb, var(--border-ink) 56%, transparent);
 }
 .stack-orbit-preview > span:nth-child(3) {
   width: 61%;
   height: 31%;
   transform: rotate(5deg);
-  border-color: #ae96e444;
+  border-color: color-mix(in srgb, var(--border-ink) 27%, transparent);
 }
 .stack-core-logo > svg,
 .stack-core-logo > .tech-initial {
   width: clamp(2.75rem, 12%, 6.75rem);
-  color: #d9c6ff;
+  color: var(--accent);
   aspect-ratio: 1;
-  filter: drop-shadow(0 0 18px #aa8dff84);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--bloom) 52%, transparent));
 }
 .stack-core-logo > .tech-initial {
   display: grid;
@@ -826,19 +864,19 @@ main:focus {
 .stack-categories button {
   min-height: 41px;
   padding: 7px 10px;
-  border: 1px solid #aaa1c345;
-  color: #c6bfd6;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 27%, transparent);
+  color: var(--muted);
   border-radius: 5px;
   font-size: 0.84rem;
 }
 .stack-categories button[aria-pressed="true"] {
-  border-color: #c9aff8;
-  color: #f6edff;
-  background: #302448;
+  border-color: var(--focus);
+  color: var(--ink);
+  background: var(--elevated);
 }
 .stack-categories button:hover,
 .tech-list button:hover {
-  background: #211a31;
+  background: var(--elevated);
 }
 .tech-list {
   display: grid;
@@ -854,7 +892,7 @@ main:focus {
   min-height: 45px;
   padding: 8px 9px;
   border: 1px solid transparent;
-  color: #d3cde0;
+  color: var(--muted);
   font-size: 0.91rem;
   text-align: left;
   border-radius: 5px;
@@ -870,12 +908,12 @@ main:focus {
   font: 400 0.7rem var(--mono);
 }
 .tech-list button[aria-pressed="true"] {
-  border-color: #8d72b988;
-  color: #fff;
-  background: #261e37;
+  border-color: color-mix(in srgb, var(--border-ink) 53%, transparent);
+  color: var(--ink);
+  background: var(--elevated);
 }
 .tech-detail {
-  border-top: 1px solid #8980a348;
+  border-top: 1px solid color-mix(in srgb, var(--border-ink) 28%, transparent);
   margin-top: 18px;
   padding: 19px 2px 0;
   display: flex;
@@ -930,12 +968,12 @@ main:focus {
   width: 85%;
   height: 72%;
   border-radius: 50%;
-  border: 1px solid #a782ea59;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 35%, transparent);
   transform: rotate(-23deg);
 }
 .about-mark::after {
   transform: rotate(22deg);
-  border-color: #6a88e169;
+  border-color: color-mix(in srgb, var(--border-ink) 41%, transparent);
 }
 .about-mark > div {
   position: relative;
@@ -944,18 +982,18 @@ main:focus {
   aspect-ratio: 1.13;
   display: grid;
   place-items: center;
-  background: linear-gradient(136deg, #352450, #161322 65%);
-  border: 1px solid #a586d296;
+  background: linear-gradient(136deg, var(--wash-blue), var(--surface) 65%);
+  border: 1px solid color-mix(in srgb, var(--focus) 59%, transparent);
   box-shadow:
-    0 0 60px #7a57bd36,
-    9px 16px 0 #1c162a;
+    0 0 60px color-mix(in srgb, var(--bloom) 21%, transparent),
+    9px 16px 0 var(--shadow);
   border-radius: 12%;
   transform: rotateX(22deg) rotateY(-21deg) rotateZ(-12deg);
 }
 .about-mark svg {
   width: 63%;
-  color: #dbc0ff;
-  filter: drop-shadow(0 0 15px #be83ff88);
+  color: var(--accent);
+  filter: drop-shadow(0 0 15px color-mix(in srgb, var(--bloom) 53%, transparent));
 }
 .about-details {
   display: grid;
@@ -973,13 +1011,13 @@ main:focus {
   margin-top: 0.82em;
 }
 .lead {
-  color: #f1ecfa;
+  color: var(--ink);
   font-size: clamp(1.28rem, 2.05vw, 2.67rem);
   letter-spacing: -0.042em;
   line-height: 1.33;
 }
 .education {
-  border-left: 1px solid #736194;
+  border-left: 1px solid var(--focus);
   padding: 10px 0 12px clamp(17px, 2.3vw, 44px);
 }
 .education > svg {
@@ -1013,8 +1051,8 @@ main:focus {
   position: relative;
   overflow: clip;
   padding-block: clamp(75px, 11vw, 235px);
-  border-block: 1px solid #4a365d;
-  background: #110e1a;
+  border-block: 1px solid var(--line-strong);
+  background: var(--surface);
 }
 .contact-section::before {
   position: absolute;
@@ -1022,8 +1060,16 @@ main:focus {
   inset: -15% -4%;
   z-index: -2;
   background:
-    radial-gradient(ellipse at 69% 51%, #674b9bb0, transparent 51%),
-    radial-gradient(ellipse at 94% 62%, #1e366f91, transparent 59%);
+    radial-gradient(
+      ellipse at 69% 51%,
+      color-mix(in srgb, var(--wash-blue) 69%, transparent),
+      transparent 51%
+    ),
+    radial-gradient(
+      ellipse at 94% 62%,
+      color-mix(in srgb, var(--wash-blue) 57%, transparent),
+      transparent 59%
+    );
 }
 .contact-section::after {
   position: absolute;
@@ -1035,19 +1081,24 @@ main:focus {
   border-radius: 50%;
   top: 3%;
   right: -13%;
-  border: 1px solid #e0caff5c;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 36%, transparent);
   background:
     radial-gradient(
       ellipse at 42% 39%,
       transparent 52%,
-      #a582d640 68%,
-      #d0b2ee94 71%,
+      color-mix(in srgb, var(--grid-ink) 25%, transparent) 68%,
+      color-mix(in srgb, var(--grid-ink) 58%, transparent) 71%,
       transparent 72%
     ),
-    repeating-radial-gradient(circle, transparent 0 55px, #ceb5ff21 56px, transparent 57px 70px);
+    repeating-radial-gradient(
+      circle,
+      transparent 0 55px,
+      color-mix(in srgb, var(--grid-ink) 13%, transparent) 56px,
+      transparent 57px 70px
+    );
   box-shadow:
-    inset 0 0 90px #bfa3e635,
-    0 0 85px #af82f03b;
+    inset 0 0 90px color-mix(in srgb, var(--bloom) 21%, transparent),
+    0 0 85px color-mix(in srgb, var(--bloom) 23%, transparent);
   mask-image: linear-gradient(150deg, #000, #0008 43%, transparent 79%);
 }
 .contact-inner h2 {
@@ -1059,13 +1110,13 @@ main:focus {
   justify-content: start;
   padding-inline: 0.79em;
   min-height: 51px;
-  background: #d3bcff;
-  color: #190d2f;
-  border-color: #e6d4ff;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
   font-size: clamp(0.88rem, 1.35vw, 1.63rem);
 }
 .contact-email:hover {
-  background: #e6d5ff;
+  background: var(--primary-hover);
 }
 .contact-email svg {
   flex-shrink: 0;
@@ -1077,16 +1128,16 @@ main:focus {
   margin-top: 11px;
 }
 .contact-actions .button {
-  background: #17102399;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 .contact-actions .button:hover {
-  background: #302145;
+  background: var(--elevated);
 }
 .contact-place {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #cac0dc;
+  color: var(--accent);
   font-size: 0.74rem;
   margin-top: 26px;
 }
@@ -1132,7 +1183,11 @@ main:focus {
   content: "";
   inset: 0 0 auto;
   height: min(75vh, 840px);
-  background: radial-gradient(ellipse at 75% -20%, var(--project-base, #211632), transparent 77%);
+  background: radial-gradient(
+    ellipse at 75% -20%,
+    var(--project-base, var(--surface)),
+    transparent 77%
+  );
   z-index: -1;
 }
 .return-link {
@@ -1140,11 +1195,11 @@ main:focus {
   align-items: center;
   gap: 9px;
   padding: 9px 0;
-  color: #ded2f0;
+  color: var(--accent);
   margin-bottom: clamp(27px, 5vw, 95px);
 }
 .return-link:hover {
-  color: #fff;
+  color: var(--ink);
 }
 .case-study h1 {
   margin-block: 0.13em 0.24em;
@@ -1177,7 +1232,7 @@ main:focus {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #d3bff4;
+  color: var(--accent);
   font-size: 0.9rem;
 }
 .next-project h2 {
@@ -1193,8 +1248,8 @@ main:focus {
   gap: 25px;
   margin-top: clamp(46px, 8vw, 160px);
   padding: 26px clamp(19px, 4vw, 90px);
-  border: 1px solid #45365d;
-  background: linear-gradient(110deg, var(--project-base, #261a38), #11101b);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(110deg, var(--project-base, var(--surface)), var(--background));
 }
 .next-project h2 {
   margin-top: 8px;
@@ -1228,7 +1283,7 @@ main:focus {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #ddc9ff;
+  background: var(--cursor);
   transform: translate3d(calc(var(--point-x) - 50%), calc(var(--point-y) - 50%), 0);
 }
 .cursor-follower {
@@ -1239,7 +1294,7 @@ main:focus {
   inline-size: 28px;
   block-size: 28px;
   border-radius: 50%;
-  border: 1px solid #d1b4ff9c;
+  border: 1px solid color-mix(in srgb, var(--cursor) 61%, transparent);
   transform: translate(-50%, -50%);
   transition:
     inline-size 0.23s,
@@ -1250,12 +1305,12 @@ main:focus {
 .custom-cursor[data-kind="action"] .cursor-ring {
   inline-size: 42px;
   block-size: 42px;
-  background: #a785e92a;
+  background: color-mix(in srgb, var(--cursor) 16%, transparent);
 }
 .custom-cursor:is([data-kind="project"], [data-kind="studio"]) .cursor-ring {
   inline-size: 62px;
   block-size: 62px;
-  background: #9e7bd921;
+  background: color-mix(in srgb, var(--cursor) 13%, transparent);
 }
 .custom-cursor[data-pressed="true"] .cursor-ring {
   scale: 0.78;
@@ -1268,10 +1323,10 @@ main:focus {
   top: -9px;
   font-size: 0.59rem;
   letter-spacing: 0.06em;
-  color: #f4eaff;
+  color: var(--ink);
   padding: 3px 5px;
   border-radius: 4px;
-  background: #171121ef;
+  background: color-mix(in srgb, var(--elevated) 94%, transparent);
 }
 .custom-cursor[data-edge="right"] .cursor-label {
   left: auto;
@@ -1388,7 +1443,7 @@ main:focus {
     place-items: center;
     min-width: 44px;
     min-height: 44px;
-    border: 1px solid #8e72bc75;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 46%, transparent);
     border-radius: 6px;
   }
   .mobile-nav {
@@ -1396,13 +1451,13 @@ main:focus {
     position: absolute;
     inset: var(--nav-height) 0 auto;
     padding: 9px var(--edge) 15px;
-    background: #110d1c;
-    border-bottom: 1px solid #6b548b;
+    background: var(--nav-surface);
+    border-bottom: 1px solid var(--line-strong);
   }
   .mobile-nav a {
     padding: 9px 3px;
     min-height: 42px;
-    border-bottom: 1px solid #77649331;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-ink) 19%, transparent);
   }
   .mobile-nav a[aria-current] {
     color: var(--accent);
@@ -1527,7 +1582,7 @@ main:focus {
   margin-left: 0.066em;
   border-radius: 50%;
   overflow: hidden;
-  background: #d5aaf5;
+  background: var(--accent);
   color: transparent;
 }
 

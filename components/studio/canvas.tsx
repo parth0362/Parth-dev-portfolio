@@ -275,6 +275,7 @@ function CameraRig({
 export type StudioCanvasProps = CameraProps & {
   lite: boolean;
   low: boolean;
+  performanceMode: boolean;
   visible: boolean;
   lamp: boolean;
   tower: boolean;
@@ -314,7 +315,7 @@ function StudioReflections() {
     const reflection = generator.fromScene(room, 0.04, 0.1, 70);
     room.dispose();
     generator.dispose();
-    Object.assign(scene, { environment: reflection.texture, environmentIntensity: 0.31 });
+    Object.assign(scene, { environment: reflection.texture });
     invalidate();
     return () => {
       if (scene.environment === reflection.texture) Object.assign(scene, { environment: null });
@@ -327,6 +328,7 @@ function StudioReflections() {
 export default function StudioCanvas({
   lite,
   low,
+  performanceMode,
   visible,
   lamp,
   tower,
@@ -358,6 +360,8 @@ export default function StudioCanvas({
         {!lite && <StudioReflections />}
         <Workspace
           lite={lite}
+          performanceMode={performanceMode}
+          reducedMotion={camera.reducedMotion}
           lamp={lamp}
           tower={tower}
           typing={typing}

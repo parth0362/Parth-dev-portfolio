@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ThreeEvent } from "@react-three/fiber";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useTheme } from "../theme";
 import {
   BufferGeometry,
   CatmullRomCurve3,
@@ -16,13 +17,15 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import type { InstancedMesh } from "three";
+import type { Group, InstancedMesh } from "three";
+import { StudioLighting } from "./lighting";
 import { Block, BlockInstances, Glow, Rod } from "./parts";
 import type { Instance, Vec } from "./parts";
 import {
   landscape,
   lightTexture,
-  monitorTexture,
+  createMonitorTexture,
+  paintMonitor,
   monogramTexture,
   randomSequence,
   surface,
@@ -107,7 +110,7 @@ function createMaterials() {
   return { textures, materials };
 }
 
-type Kit = ReturnType<typeof createMaterials>;
+export type Kit = ReturnType<typeof createMaterials>;
 
 type Interactive = {
   lamp: boolean;
@@ -615,7 +618,13 @@ function Monitor({
 }) {
   const { materials: m } = kit;
   const typing = view === "stack" && actions.typing;
-  const screen = useMemo(() => monitorTexture(view, typing), [view, typing]);
+  const { resolved } = useTheme();
+  const invalidate = useThree((state) => state.invalidate);
+  const [screen] = useState(createMonitorTexture);
+  useLayoutEffect(() => {
+    paintMonitor(screen, view, typing, resolved);
+    invalidate();
+  }, [screen, view, typing, resolved, invalidate]);
   useEffect(() => () => screen.dispose(), [screen]);
   return (
     <group
@@ -768,15 +777,6 @@ function Lamp({ kit, actions }: { kit: Kit; actions: Interactive }) {
           />
         )}
       </group>
-      {actions.lamp && (
-        <pointLight
-          position={[-1.16, 1.9, 0.02]}
-          color="#ffd09b"
-          intensity={10}
-          distance={3.15}
-          decay={2}
-        />
-      )}
     </group>
   );
 }
@@ -1241,8 +1241,14 @@ function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: bo
   );
 }
 
-export function Workspace({ lite, ...actions }: Interactive & { lite: boolean }) {
+export function Workspace({
+  lite,
+  performanceMode,
+  reducedMotion,
+  ...actions
+}: Interactive & { lite: boolean; performanceMode: boolean; reducedMotion: boolean }) {
   const [kit] = useState(createMaterials);
+  const furniture = useRef<Group>(null);
 
   useEffect(() => {
     return () => {
@@ -1253,69 +1259,27 @@ export function Workspace({ lite, ...actions }: Interactive & { lite: boolean })
 
   return (
     <>
-      <hemisphereLight color="#c6d1e6" groundColor="#654c49" intensity={lite ? 1.02 : 0.85} />
-      <directionalLight
-        color="#fff0dc"
-        intensity={2.73}
-        position={[-4.3, 8.4, 7.2]}
-        castShadow={!lite}
-        shadow-mapSize={[2048, 2048]}
-        shadow-radius={2.4}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-6}
-        shadow-normalBias={0.025}
-        shadow-bias={-0.0012}
+      <group ref={furniture}>
+        <Platform kit={kit} />
+        <Wall kit={kit} lite={lite} />
+        <Desk kit={kit} actions={actions} lite={lite} />
+        <Chair kit={kit} />
+        {actions.typing && (
+          <mesh position={[0.54, 2.574, 1.32]}>
+            <boxGeometry args={[0.59, 0.018, 0.026]} />
+            <primitive object={kit.materials.violet} attach="material" />
+          </mesh>
+        )}
+      </group>
+      <StudioLighting
+        kit={kit}
+        furniture={furniture}
+        lite={lite}
+        performanceMode={performanceMode}
+        reducedMotion={reducedMotion}
+        tower={actions.tower}
+        lamp={actions.lamp}
       />
-      <directionalLight position={[7.2, 5.65, -0.5]} color="#afc1e7" intensity={1.44} />
-      <pointLight
-        position={[1.65, 5.55, -0.95]}
-        color="#ae90e5"
-        intensity={13.5}
-        decay={2}
-        distance={8}
-      />
-      <pointLight
-        position={[5.15, 2.28, -0.82]}
-        color="#9a91d9"
-        intensity={6.5}
-        distance={6}
-        decay={2}
-      />
-      <pointLight
-        position={[-4.1, 3.92, -0.24]}
-        color="#ffbb74"
-        intensity={5.3}
-        distance={3.6}
-        decay={2}
-      />
-      <pointLight
-        position={[-4.1, 1.84, -0.32]}
-        color="#ffc18b"
-        intensity={4.4}
-        distance={3.2}
-        decay={2}
-      />
-      {actions.tower && (
-        <pointLight
-          position={[3.61, 0.83, 1.39]}
-          color="#a25aff"
-          intensity={3.9}
-          decay={2}
-          distance={3}
-        />
-      )}
-      <Platform kit={kit} />
-      <Wall kit={kit} lite={lite} />
-      <Desk kit={kit} actions={actions} lite={lite} />
-      <Chair kit={kit} />
-      {actions.typing && (
-        <mesh position={[0.54, 2.574, 1.32]}>
-          <boxGeometry args={[0.59, 0.018, 0.026]} />
-          <meshBasicMaterial color="#ead0ff" transparent toneMapped={false} />
-        </mesh>
-      )}
     </>
   );
 }

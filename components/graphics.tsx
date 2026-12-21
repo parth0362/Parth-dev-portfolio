@@ -54,6 +54,10 @@ export function GraphicsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const tier = preference === "auto" ? automatic : preference === "high" ? "high" : "low";
+  useEffect(() => {
+    document.documentElement.dataset.graphics = tier;
+  }, [tier]);
+
   return (
     <Graphics.Provider
       value={{

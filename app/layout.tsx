@@ -6,11 +6,13 @@ import "@fontsource/instrument-serif/400-italic.css";
 import "./globals.css";
 import "./studio-edition.css";
 import "./field-notes.css";
+import "./themes.css";
 import { Atmosphere } from "@/components/atmosphere";
 import { Cursor } from "@/components/cursor";
 import { GraphicsProvider } from "@/components/graphics";
 import { personal } from "@/lib/portfolio";
 import { publicSiteUrl } from "@/lib/site";
+import { themeBootstrap, themeColors } from "@/lib/theme";
 
 const description =
   "Explore the portfolio of Parth Panchal, a full-stack developer based in Ahmedabad, India, working on web applications, healthcare software, and creative production platforms.";
@@ -44,7 +46,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      data-theme="dark"
+      data-theme-preference="dark"
+      suppressHydrationWarning
+    >
+      <head>
+        <meta name="theme-color" content={themeColors.dark} suppressHydrationWarning />
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

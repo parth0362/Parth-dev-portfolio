@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { QuickNavigation } from "./quick-navigation";
+import { ThemeControl } from "./theme-control";
 import { Monogram } from "./brand";
 
 const links = [
@@ -99,6 +100,7 @@ export function Navigation({ home = false }: { home?: boolean }) {
         </nav>
         <div className="nav-actions">
           <QuickNavigation />
+          <ThemeControl />
           <a
             className="nav-contact"
             href={linkTo("contact")}

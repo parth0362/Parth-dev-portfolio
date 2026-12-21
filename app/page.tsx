@@ -147,7 +147,7 @@ export default function Home() {
                     <GalleryLink
                       href={`/projects/${project.slug}`}
                       slug={project.slug}
-                      label={`View ${project.name} case study`}
+                      label={`View case study for ${project.name}`}
                     >
                       View case study <ArrowRight size={17} aria-hidden="true" />
                     </GalleryLink>
@@ -156,7 +156,7 @@ export default function Home() {
                       href={project.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Visit ${project.name} website (opens in a new tab)`}
+                      aria-label={`Visit website for ${project.name} (opens in a new tab)`}
                     >
                       Visit website <ArrowUpRight size={16} aria-hidden="true" />
                     </a>

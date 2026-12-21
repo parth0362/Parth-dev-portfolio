@@ -254,6 +254,28 @@ function TerrainExperiment() {
   );
 }
 
+function JsonPreview({ value }: { value: unknown }) {
+  const json = JSON.stringify(value, null, 2) ?? "null";
+  const token = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(true|false|null)/g;
+  const parts = [];
+  let offset = 0;
+  for (const match of json.matchAll(token)) {
+    const position = match.index;
+    const [, string, colon, number] = match;
+    parts.push(json.slice(offset, position));
+    const kind = colon ? "key" : string ? "string" : number ? "number" : "literal";
+    parts.push(
+      <span className={`json-${kind}`} key={position}>
+        {string ?? match[0]}
+      </span>,
+    );
+    if (colon) parts.push(colon);
+    offset = position + match[0].length;
+  }
+  parts.push(json.slice(offset));
+  return <>{parts}</>;
+}
+
 function RequestExperiment() {
   const [id, setId] = useState("studio-light");
   const [result, setResult] = useState<{ status: number; body: unknown; duration: number } | null>(
@@ -333,12 +355,15 @@ function RequestExperiment() {
           <span>{result ? `HTTP ${result.status} · ${result.duration} ms` : "Response"}</span>
         </p>
         <pre>
-          {result
-            ? JSON.stringify(result.body, null, 2)
-            : error ||
-              (pending
-                ? "Waiting for the server…"
-                : "Send a request to inspect the status and JSON body.")}
+          {result ? (
+            <JsonPreview value={result.body} />
+          ) : error ? (
+            <span className="response-error">{error}</span>
+          ) : pending ? (
+            "Waiting for the server…"
+          ) : (
+            "Send a request to inspect the status and JSON body."
+          )}
         </pre>
       </div>
     </div>
