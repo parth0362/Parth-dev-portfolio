@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Drag across the studio to orbit, choose a camera shot, or use Studio controls to operate the lamp, tower and keyboard. On desktop, the camera follows a scroll-driven path. Dragging or choosing a shot gives you control until you select **Follow scroll**. Studio controls also offers **Auto**, **High**, and **Performance** graphics modes. A manual preference persists in the browser. Performance uses lower rendering detail and the HTML architecture and stack previews. The three monitors lead to Selected work, Technology stack and About. Press Ctrl+K or Command+K to find a section, project or contact action.
+Open http://localhost:3000. Drag across the studio to orbit, choose a camera shot, or use Studio controls to operate the lamp, tower and keyboard. On desktop, the camera follows a scroll-driven path. Dragging or choosing a shot gives you control until you select **Follow scroll**. Studio controls also offers **Auto**, **High**, and **Performance** graphics modes. A manual preference persists in the browser. Performance uses lower rendering detail and the HTML architecture and stack previews. The three monitors lead to Projects, Technology stack and About. Press Ctrl+K or Command+K to find a section, project or contact action.
 
 ## Content and assets
 

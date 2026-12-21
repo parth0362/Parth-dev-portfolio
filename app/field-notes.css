@@ -259,6 +259,7 @@ body:has(.atmosphere) .site-header {
   margin-bottom: clamp(32px, 4.5vw, 79px);
 }
 .selected-work .section-heading em {
+  display: block;
   color: var(--accent);
 }
 .project-gallery {

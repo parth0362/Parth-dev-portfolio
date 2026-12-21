@@ -221,7 +221,7 @@ test("desktop workspace supports drag, reset, object actions and monitor navigat
   await expect(page.locator(".cursor-label")).toHaveText("VIEW PROJECT");
 
   for (const [label, id, x, y] of [
-    ["Selected work", "work", 0.38, 0.43],
+    ["Projects", "work", 0.38, 0.43],
     ["Technology stack", "stack", 0.515, 0.43],
     ["About me", "about", 0.65, 0.425],
   ] as const) {
@@ -347,7 +347,7 @@ test("public project captures, contact links and case-study routes", async ({ pa
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: "Enlarge project screenshot" })).toBeFocused();
-    await page.getByRole("link", { name: "Selected work", exact: true }).click();
+    await page.getByRole("link", { name: "Back to projects", exact: true }).click();
     await expect(page).toHaveURL(/\/(?:#stack|#work)?$/);
     await expect(page.getByRole("link", { name: `View case study for ${name}` })).toBeFocused();
   }

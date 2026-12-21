@@ -7,7 +7,7 @@ import { ThemeControl } from "./theme-control";
 import { Monogram } from "./brand";
 
 const links = [
-  { id: "work", name: "Work" },
+  { id: "work", name: "Projects" },
   { id: "experience", name: "Experience" },
   { id: "architecture", name: "Engineering" },
   { id: "stack", name: "Stack" },

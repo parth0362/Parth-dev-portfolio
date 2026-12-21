@@ -95,7 +95,7 @@ export default function Home() {
               </p>
               <div className="hero-actions" data-intro>
                 <a className="button button-primary" data-magnetic href="#work">
-                  Explore my work <ArrowUpRight size={19} />
+                  Explore my projects <ArrowUpRight size={19} aria-hidden="true" />
                 </a>
                 <a className="button button-outline" href="#contact">
                   Get in touch <ArrowRight size={18} />
@@ -103,7 +103,7 @@ export default function Home() {
               </div>
             </div>
             <a className="hero-scroll mono" href="#work">
-              <ArrowDown size={16} /> Selected work
+              <ArrowDown size={16} aria-hidden="true" /> Projects
             </a>
           </div>
 
@@ -121,12 +121,12 @@ export default function Home() {
             <div>
               <p className="eyebrow">Portfolio</p>
               <h2 id="work-title">
-                Selected <em>work.</em>
+                Engineering <em>in Action.</em>
               </h2>
             </div>
             <p>
-              Four projects across creative production, clinical operations, academic administration
-              and interiors.
+              Real-world applications, thoughtful engineering, and digital solutions built to solve
+              meaningful business challenges.
             </p>
           </header>
           <div className="project-gallery shell-wide">
@@ -393,6 +393,7 @@ export default function Home() {
         <div className="footer-bottom">
           <small>© {new Date().getUTCFullYear()} Parth Panchal</small>
           <nav aria-label="Footer navigation">
+            <a href="#work">Projects</a>
             <a href="#experience">Experience</a>
             <a href="#architecture">Engineering</a>
             <a href="#lab">Developer Lab</a>

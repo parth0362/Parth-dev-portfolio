@@ -8,6 +8,7 @@ import { BackToGallery } from "@/components/project-navigation";
 import { ScreenshotGallery } from "@/components/screenshot-gallery";
 import { ShreejiImpact, ShreejiMarketingGallery } from "@/components/shreeji-marketing";
 import { Workflow } from "@/components/workflow";
+import { MarketingJourney } from "@/components/marketing-journey";
 import { caseStudies } from "@/lib/case-studies";
 import { ProjectVisual } from "@/components/project-visual";
 import { experience, personal, projects } from "@/lib/portfolio";
@@ -174,7 +175,7 @@ export default async function ProjectPage({ params }: Props) {
             {shreeji && <ShreejiMarketingGallery />}
             <section id="workflow" className="case-chapter" data-reveal>
               <h2>{study.workflow.title}</h2>
-              <Workflow flow={study.workflow} />
+              {shreeji ? <MarketingJourney /> : <Workflow flow={study.workflow} />}
             </section>
             {shreeji && <ShreejiImpact />}
             <section id="technical-work" className="case-chapter" data-reveal>

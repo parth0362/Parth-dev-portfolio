@@ -34,7 +34,7 @@ import {
 import type { MonitorView } from "./textures";
 
 export const destinations = {
-  work: { title: "Selected work", target: "#work" },
+  work: { title: "Projects", target: "#work" },
   stack: { title: "Technology stack", target: "#stack" },
   about: { title: "About me", target: "#about" },
 };

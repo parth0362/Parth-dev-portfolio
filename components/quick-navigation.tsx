@@ -17,7 +17,7 @@ const destinations: Destination[] = [
   { label: "Explore Studio", tool: "studio" },
   { label: "Open Developer Terminal", tool: "terminal" },
   { label: "Change Studio Lighting", tool: "lighting" },
-  { label: "Selected work", href: "/#work" },
+  { label: "Projects", href: "/#work" },
   { label: "Professional experience", href: "/#experience" },
   { label: "Engineering approach", href: "/#architecture" },
   { label: "Technology stack", href: "/#stack" },

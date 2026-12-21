@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { caseStudies } from "@/lib/case-studies";
 import { projects } from "@/lib/portfolio";
 import { shreejiPosters } from "@/lib/shreeji-creatives";
 import { shreejiGrowth, shreejiPath } from "@/lib/shreeji-marketing";
 import { CreativeGallery } from "./creative-gallery";
-import { Workflow } from "./workflow";
+import { MarketingJourney } from "./marketing-journey";
 import "@/app/creative-growth.css";
 
 const business = projects.find(({ slug }) => slug === "shreeji-furniture")!;
-const journey = caseStudies[business.slug].workflow;
 
 export function CreativeGrowth() {
   return (
@@ -59,11 +57,8 @@ export function CreativeGrowth() {
           collectionLabel="Shreeji Furniture posters"
         />
         <div className="creative-journey">
-          <h3 className="eyebrow">From creative to customer</h3>
-          <Workflow
-            flow={{ ...journey, caption: "Marketing workflow for Shreeji Furniture." }}
-            compact
-          />
+          <h3 className="creative-journey-title">From creative to customer</h3>
+          <MarketingJourney />
         </div>
       </div>
     </section>

@@ -17,7 +17,7 @@ import type { CameraView } from "./canvas";
 
 const Canvas = dynamic(() => import("./canvas"), { ssr: false });
 const monitorLinks: { view: MonitorView; title: string }[] = [
-  { view: "work", title: "Selected work" },
+  { view: "work", title: "Projects" },
   { view: "stack", title: "Technology stack" },
   { view: "about", title: "About me" },
 ];
@@ -349,7 +349,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
           <span>
             {cameraMode === "manual"
               ? "Studio exploration"
-              : ["Arrival", "The workstation", "Desk and tools", "The displays", "Selected work"][
+              : ["Arrival", "The workstation", "Desk and tools", "The displays", "Projects"][
                   chapter
                 ]}
           </span>
@@ -550,7 +550,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
           <section className="studio-exhibit" aria-labelledby={title + "-exhibit"}>
             <h3 ref={projectsPanel} tabIndex={-1} id={title + "-exhibit"}>
               {exhibit === "work"
-                ? "Selected work"
+                ? "Projects"
                 : exhibit === "stack"
                   ? "Tools of the trade"
                   : "Professional profile"}

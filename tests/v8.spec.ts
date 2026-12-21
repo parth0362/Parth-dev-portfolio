@@ -86,7 +86,7 @@ test("studio presets relight the same canvas and exploration restores focus and 
   await expect(scene).toHaveAttribute("data-lighting", "daylight");
   await controls.press("Escape");
   await modal.getByRole("button", { name: "Project monitor" }).click();
-  await expect(modal.getByRole("heading", { name: "Selected work" })).toBeFocused();
+  await expect(modal.getByRole("heading", { name: "Projects" })).toBeFocused();
   await modal.getByText("Explore features", { exact: false }).first().click();
   await expect(modal.getByRole("tab", { name: "Lead" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");

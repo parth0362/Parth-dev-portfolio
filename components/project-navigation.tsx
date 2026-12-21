@@ -52,7 +52,7 @@ export function BackToGallery({ slug }: { slug: string }) {
         if (origin.slug === slug && Number.isFinite(origin.scroll)) arrival.current = stored;
       }
     } catch {
-      /* Direct visits use the Selected work anchor. */
+      /* Direct visits use the projects anchor. */
     }
   }, [slug]);
   return (
@@ -67,11 +67,11 @@ export function BackToGallery({ slug }: { slug: string }) {
           arrival.current = null;
           router.replace("/", { scroll: false });
         } catch {
-          /* The Selected work anchor still works. */
+          /* The projects anchor still works. */
         }
       }}
     >
-      <ArrowLeft size={17} /> Selected work
+      <ArrowLeft size={17} aria-hidden="true" /> Back to projects
     </Link>
   );
 }
