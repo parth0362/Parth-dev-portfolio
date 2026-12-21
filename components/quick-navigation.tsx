@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Command, Search, X } from "lucide-react";
 import { personal, projects } from "@/lib/portfolio";
+import { shreejiPath } from "@/lib/shreeji-marketing";
 import { themeNames, type Theme } from "@/lib/theme";
 import { useTheme } from "./theme";
 import { openStudio, openTerminal } from "./portfolio-tools";
@@ -21,9 +22,11 @@ const destinations: Destination[] = [
   { label: "Engineering approach", href: "/#architecture" },
   { label: "Technology stack", href: "/#stack" },
   { label: "Developer Lab", href: "/#lab" },
+  { label: "Creative & digital growth", href: "/#creative" },
   { label: "About", href: "/#about" },
   { label: "Contact", href: "/#contact" },
   ...projects.map((project) => ({ label: project.name, href: `/projects/${project.slug}` })),
+  { label: "Explore Shreeji creative designs", href: shreejiPath + "#creative-work" },
   { label: "Contact via email", href: `mailto:${personal.email}` },
   { label: "Contact via WhatsApp", href: personal.whatsapp },
   { label: "Switch to Dark Mode", theme: "dark" },

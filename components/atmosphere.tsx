@@ -11,6 +11,7 @@ const colors = {
   architecture: [100, 115, 116],
   stack: [102, 120, 129],
   lab: [76, 111, 99],
+  creative: [144, 107, 72],
   about: [115, 110, 100],
   contact: [151, 108, 70],
   study: [114, 106, 94],

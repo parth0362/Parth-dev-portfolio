@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Terminal as TerminalIcon, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { experience, personal, projects, techGroups } from "@/lib/portfolio";
+import { shreejiGrowth, shreejiPath } from "@/lib/shreeji-marketing";
 import { studioNames, themeNames, themes } from "@/lib/theme";
 import { useTheme } from "./theme";
 import { openStudio } from "./portfolio-tools";
@@ -105,7 +106,10 @@ export default function DeveloperTerminal({
                   <button type="button" onClick={() => navigate(`/projects/${slug}`)}>
                     {projects.find((project) => project.slug === slug)?.name}
                   </button>{" "}
-                  <span>· open {alias}</span>
+                  <span>
+                    · open {alias}
+                    {alias === "shreeji" && " · Website development and digital growth"}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -123,8 +127,37 @@ export default function DeveloperTerminal({
                   <strong>{name}</strong> · {Object.keys(tools).join(", ")}
                 </li>
               ))}
+              <li>
+                <strong>Digital growth &amp; creative strategy</strong> ·{" "}
+                {shreejiGrowth.capabilities.join(", ")}
+              </li>
             </ul>
           ),
+        },
+      ],
+      [
+        "marketing",
+        {
+          description: "Show Shreeji Furniture digital growth work",
+          run: () => <p>{shreejiGrowth.summary}</p>,
+        },
+      ],
+      [
+        "growth",
+        {
+          description: "Open the homepage creative and digital growth showcase",
+          run: () => {
+            navigate("/#creative");
+          },
+        },
+      ],
+      [
+        "creative",
+        {
+          description: "Open the Shreeji Furniture campaign collection",
+          run: () => {
+            navigate(shreejiPath + "#creative-work");
+          },
         },
       ],
       [
@@ -254,6 +287,8 @@ export default function DeveloperTerminal({
       name === "exit" ||
       name === "studio" ||
       name === "lab" ||
+      name === "creative" ||
+      name === "growth" ||
       (name.startsWith("open ") && handler)
     ) {
       handler?.run();

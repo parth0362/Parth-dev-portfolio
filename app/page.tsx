@@ -23,7 +23,9 @@ import { Monogram } from "@/components/brand";
 import { ProjectVisual } from "@/components/project-visual";
 import { Reveals } from "@/components/reveals";
 import { Stack } from "@/components/stack";
+import { CreativeGrowth } from "@/components/creative-growth";
 import { ProjectPreview } from "@/components/project-preview";
+import { shreejiPath } from "@/lib/shreeji-marketing";
 import { caseStudies } from "@/lib/case-studies";
 import { Studio } from "@/components/studio/studio";
 import { experience, personal, projects } from "@/lib/portfolio";
@@ -271,6 +273,8 @@ export default function Home() {
 
         <DeveloperLab />
 
+        <CreativeGrowth />
+
         <section
           className="about-section section-space shell-wide"
           id="about"
@@ -298,6 +302,14 @@ export default function Home() {
                 At Shambhavi Technovation, product ownership for AyuManager Pro lets me work
                 directly with the workflows the software supports. At Revurge, I build features and
                 integrations for the BEIGE AI platform.
+              </p>
+              <p>
+                Alongside my full-stack and product work, I support my family’s furniture business
+                with{" "}
+                <Link className="text-link" href={shreejiPath}>
+                  website development and digital growth
+                </Link>
+                , including Meta advertising, bilingual creative and local customer acquisition.
               </p>
             </div>
             <div className="education" id="education" data-reveal>
@@ -384,6 +396,7 @@ export default function Home() {
             <a href="#experience">Experience</a>
             <a href="#architecture">Engineering</a>
             <a href="#lab">Developer Lab</a>
+            <a href="#creative">Creative</a>
             <a href="#education">Education</a>
             <a href={`mailto:${personal.email}`}>Email</a>
             <a href={personal.whatsapp} target="_blank" rel="noopener noreferrer">

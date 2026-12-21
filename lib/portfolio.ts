@@ -158,9 +158,9 @@ export const projects: Project[] = [
     slug: "shreeji-furniture",
     name: "Shreeji Furniture",
     card: "Shreeji Furniture",
-    category: "Furniture & interior services",
+    category: "Website · Meta Ads · Creative Design",
     industry: "Furniture and interiors",
-    role: "Website Development",
+    role: "Website Development & Digital Growth",
     url: "https://shreeji-furniture-xi.vercel.app/",
     domain: "shreeji-furniture-xi.vercel.app",
     tone: "umber",
@@ -169,7 +169,8 @@ export const projects: Project[] = [
       alt: "Public Shreeji Furniture homepage with an interior photograph and services introduction",
       caption: "Shreeji Furniture public homepage",
     },
-    summary: "A website for my father’s furniture and interior contracting business in Ahmedabad.",
+    summary:
+      "For my father’s furniture and interior contracting business in Ahmedabad, I built the website, designed bilingual advertising creatives and managed Meta campaigns that generated customer inquiries and contributed revenue.",
     brief:
       "The business needed a place for homeowners to explore its services and get in touch. I built the site around the work the business does, from individual furniture pieces to complete interiors.",
     publicFeatures: [
@@ -224,6 +225,7 @@ export const techGroups = [
       Ubuntu: "Linux environments for development and deployment.",
       Nginx: "Web serving and reverse proxy configuration.",
       PM2: "Process management for Node.js applications.",
+      Vercel: "Managed hosting and deployment workflows for web applications.",
     },
   },
   {

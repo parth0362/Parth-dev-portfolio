@@ -261,51 +261,63 @@ export const caseStudies: Record<string, CaseStudy> = {
       "Potential improvements can be assessed around fewer repeated steps, clearer handoffs and better visibility for staff. Proposed improvements are evaluated through product planning and feedback before release.",
   },
   "shreeji-furniture": {
-    headline: "A digital showroom for a family business",
+    headline: "Building more than websites. Building business growth.",
     audience:
-      "Homeowners and prospective clients exploring custom furniture and interior contracting in Ahmedabad, Gujarat.",
+      "Ahmedabad homeowners furnishing new apartments or bungalows, renovating existing homes, or planning custom wooden furniture and complete interiors.",
     context:
-      "I built the website for my father’s furniture and interior contracting business. A homeowner should be able to understand what the business makes, see the kind of work it does and start a conversation before booking a consultation.",
-    role: "I developed the public website, organized service descriptions and project examples, and designed the responsive path from browsing to an inquiry. The emphasis is on a clear digital identity and a useful starting point for prospective customers.",
+      "Shreeji Furniture is my father’s furniture and interior contracting business in Ahmedabad, Gujarat. The business advertises 22+ years of furniture and interiors experience and offers custom furniture, modular kitchens, wardrobes, bedroom furniture, media units and turnkey interiors. I built its website and use advertising to bring those services to the attention of local homeowners.",
+    role: "I handle website development, creative design and digital marketing. My work spans bilingual poster design and advertising copy, audience targeting, campaign management and optimization, and WhatsApp lead generation.",
     work: [
       {
-        title: "Services and project work",
+        title: "Website development",
         description:
-          "The site presents complete home furniture, custom pieces, modular kitchens, bedroom furniture, wardrobes and TV units. It also introduces interior contracting and turnkey projects.",
+          "I built a responsive website that presents services and portfolio examples, with a direct WhatsApp inquiry path for customers to share their requirements.",
       },
       {
-        title: "Responsive presentation",
+        title: "Meta Ads campaign management",
         description:
-          "The content needs to work on a phone as well as a large screen. Service labels, portfolio imagery and contact actions are organized so visitors can find the same information across layouts.",
+          "I plan and manage Facebook and Instagram advertising in Meta Ads Manager. I test creative and copy, monitor performance and inquiry quality, and refine the campaigns as I learn what reaches relevant customers.",
       },
       {
-        title: "Customer inquiries",
+        title: "Ahmedabad-focused targeting",
         description:
-          "The public site offers a WhatsApp link, so visitors can go from browsing examples to asking about their own project. The site helps that conversation start with context about the room, the work and the client’s goals.",
+          "I focus the audience and wording on Ahmedabad homeowners looking for custom wooden furniture and interiors. Clear service-area and material cues help set expectations when inquiries come from outside Ahmedabad or ask for services such as PVC furniture.",
       },
     ],
     workflow: {
-      title: "From browsing to an inquiry",
-      caption: "Illustrative visitor journey for the public business website.",
+      title: "From creative to customer",
+      caption:
+        "Illustrative marketing workflow showing how campaign creative, local advertising and customer conversations can lead to paid work.",
       steps: [
         {
-          title: "Discover",
+          title: "Creative Design",
           description:
-            "Understand the business, its service area and the types of spaces it works on.",
+            "Design Gujarati and English posters that show a furniture service clearly and give homeowners a direct way to get in touch.",
         },
         {
-          title: "Explore",
+          title: "Meta Advertising",
           description:
-            "Find a relevant service, such as a modular kitchen, fitted wardrobe or complete home interior.",
+            "Plan, run and refine Facebook and Instagram campaigns for homeowners in Ahmedabad.",
         },
         {
-          title: "Compare",
-          description: "Look at previous work to get a sense of materials, arrangements and scope.",
+          title: "Local Audience Targeting",
+          description:
+            "Focus on Ahmedabad homeowners furnishing or renovating their homes. Use inquiry quality to refine who sees the ads.",
         },
         {
-          title: "Ask",
+          title: "WhatsApp Inquiries",
           description:
-            "Use the public contact path to share what the project needs and start a conversation.",
+            "Give interested homeowners a way to share their location, the type of furniture they need and their project requirements.",
+        },
+        {
+          title: "Customer Conversion",
+          description:
+            "The business discusses suitable inquiries with prospective customers, clarifies the scope and follows up when there is a fit.",
+        },
+        {
+          title: "Business Revenue",
+          description:
+            "Some ad-generated conversations led to paid furniture work and contributed revenue to the business.",
         },
       ],
     },
@@ -321,7 +333,5 @@ export const caseStudies: Record<string, CaseStudy> = {
           "The structure helps visitors move from a broad idea to a specific service without having to work through a complicated intake form.",
       },
     ],
-    opportunity:
-      "An expanded portfolio could organize approved project photos by room and service so homeowners can find examples closer to the project they have in mind.",
   },
 };

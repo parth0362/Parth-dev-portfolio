@@ -7,7 +7,16 @@ const interactiveTargets = "a[href], button, summary, [data-cursor]";
 const nativeTargets =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [data-native-cursor], .skip-link";
 
-const labels: Record<string, string> = { project: "VIEW PROJECT", studio: "EXPLORE", drag: "DRAG" };
+const labels: Record<string, string> = {
+  project: "VIEW PROJECT",
+  studio: "EXPLORE",
+  drag: "DRAG",
+  grab: "GRAB",
+  technology: "SELECT",
+  connection: "EXPLORE",
+  poster: "VIEW",
+  external: "OPEN",
+};
 
 export function Cursor() {
   const markerRef = useRef<HTMLDivElement>(null);

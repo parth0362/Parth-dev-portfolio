@@ -1,17 +1,69 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, Color, MathUtils, SRGBColorSpace, Vector3, type Group } from "three";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import {
+  CanvasTexture,
+  Color,
+  CylinderGeometry,
+  MathUtils,
+  PlaneGeometry,
+  Quaternion,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector3,
+  type DirectionalLight,
+  type Group,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+  type PerspectiveCamera,
+} from "three";
 import { techBadge, techColor, techIcons } from "@/lib/tech-icons";
-
+import { relatedTechnologies } from "@/lib/technology-relationships";
 import { useTheme } from "./theme";
 import type { ResolvedTheme } from "@/lib/theme";
 
-const orbits = {
-  dark: ["#dfb37d", "#91b8d1", "#8ecdc3", "#dbb897", "#bdbaa3", "#b4c6cf"],
-  light: ["#865723", "#386787", "#347b6e", "#975c39", "#736650", "#4e6775"],
+export type ExplorerMotion = {
+  x: number;
+  y: number;
+  dragX: number;
+  dragY: number;
+  dragging: boolean;
+  invalidate: (() => void) | null;
 };
+
+type Props = {
+  names: string[];
+  selected: string;
+  hovered: string | null;
+  links: boolean;
+  motion: RefObject<ExplorerMotion>;
+  reduced: boolean;
+  visible: boolean;
+  rich: boolean;
+  onInvalidate: (invalidate: (() => void) | null) => void;
+  onHover: (name: string | null) => void;
+  onSelect: (name: string) => void;
+  onReady: () => void;
+  onFailure: () => void;
+};
+
+const palette = {
+  dark: { gold: "#c5965d", metal: "#555a5b", field: "#80634a", warm: "#ffd9a8", cool: "#b8c8cf" },
+  light: { gold: "#a57440", metal: "#8a8175", field: "#987653", warm: "#fff2dc", cool: "#d4dce6" },
+};
+const up = new Vector3(0, 1, 0);
+
+function easeColor(color: Color, target: Color, amount: number) {
+  const distance =
+    Math.abs(color.r - target.r) + Math.abs(color.g - target.g) + Math.abs(color.b - target.b);
+  if (distance < 0.005) {
+    color.copy(target);
+    return false;
+  }
+  color.lerp(target, amount);
+  return amount < 1;
+}
 
 function logoTexture(name: string) {
   const element = document.createElement("canvas");
@@ -25,10 +77,16 @@ function logoTexture(name: string) {
       ctx.scale(4, 4);
       ctx.fill(new Path2D(logo.path));
     } else {
-      ctx.font = "600 53px sans-serif";
+      const monogram = name.includes(" ")
+        ? name
+            .split(" ")
+            .map((part) => part[0])
+            .join("")
+        : name.slice(0, 2);
+      ctx.font = "600 43px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(name.slice(0, 2).toUpperCase(), 64, 66);
+      ctx.fillText(monogram.toUpperCase(), 64, 66);
     }
   }
   const texture = new CanvasTexture(element);
@@ -36,62 +94,209 @@ function logoTexture(name: string) {
   return texture;
 }
 
-function Emblem({ name, radius }: { name: string; radius: number }) {
+function createBadgeGeometry() {
+  return {
+    body: new CylinderGeometry(0.43, 0.43, 0.16, 36).rotateX(Math.PI / 2),
+    face: new CylinderGeometry(0.355, 0.355, 0.035, 36).rotateX(Math.PI / 2),
+    rim: new TorusGeometry(0.397, 0.022, 8, 36),
+    logo: new PlaneGeometry(0.59, 0.59),
+  };
+}
+
+function Badge({
+  name,
+  target,
+  role,
+  geometry,
+  tone,
+  daylight,
+  reduced,
+  motion,
+  onHover,
+  onSelect,
+}: {
+  name: string;
+  target: Vector3;
+  role: "center" | "hover" | "related" | "orbit";
+  geometry: ReturnType<typeof createBadgeGeometry>;
+  tone: (typeof palette)[ResolvedTheme];
+  daylight: boolean;
+  reduced: boolean;
+  motion: Props["motion"];
+  onHover: Props["onHover"];
+  onSelect: Props["onSelect"];
+}) {
+  const badge = useRef<Group>(null);
+  const rim = useRef<MeshStandardMaterial>(null);
+  const body = useRef<MeshStandardMaterial>(null);
+  const face = useRef<MeshStandardMaterial>(null);
   const texture = useMemo(() => logoTexture(name), [name]);
+  const goal = useMemo(() => new Color(role === "orbit" ? tone.metal : tone.gold), [role, tone]);
+  const finish = useMemo(() => new Color(tone.metal), [tone]);
+  const inset = useMemo(
+    () => new Color(techBadge(name) ?? (daylight ? "#48403b" : "#262320")),
+    [daylight, name],
+  );
   useEffect(() => () => texture.dispose(), [texture]);
+
+  useFrame(({ invalidate }, delta) => {
+    const node = badge.current;
+    if (!node || !rim.current) return;
+    const scale =
+      role === "center" ? 2.48 : role === "hover" ? 1.19 : role === "related" ? 1.04 : 0.88;
+    const easing = reduced ? 1 : 1 - Math.exp(-11 * delta);
+    node.position.lerp(target, easing);
+    node.scale.setScalar(MathUtils.lerp(node.scale.x, scale, easing));
+    const finishes = [
+      easeColor(rim.current.color, goal, easing),
+      body.current && easeColor(body.current.color, finish, easing),
+      face.current && easeColor(face.current.color, inset, easing),
+    ];
+    if (
+      node.position.distanceToSquared(target) > 0.00002 ||
+      Math.abs(node.scale.x - scale) > 0.001 ||
+      finishes.some(Boolean)
+    )
+      invalidate();
+  });
+
   return (
-    <>
-      <mesh>
-        <circleGeometry args={[radius, 36]} />
-        <meshBasicMaterial color={techBadge(name) ?? "#192023"} />
+    <group
+      ref={badge}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        if (event.pointerType !== "touch" && !motion.current.dragging) onHover(name);
+      }}
+      onPointerOut={() => onHover(null)}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.delta < 6) onSelect(name);
+      }}
+    >
+      <mesh geometry={geometry.body}>
+        <meshStandardMaterial ref={body} color="#665b51" metalness={0.65} roughness={0.37} />
       </mesh>
-      <mesh position={[0, 0, 0.012]}>
-        <ringGeometry args={[radius - 0.016, radius, 40]} />
-        <meshBasicMaterial color="#636d70" />
+      <mesh geometry={geometry.face} position={[0, 0, 0.079]}>
+        <meshStandardMaterial
+          ref={face}
+          color={techBadge(name) ?? "#302a26"}
+          metalness={0.18}
+          roughness={0.49}
+        />
       </mesh>
-      <mesh position={[0, 0, 0.025]}>
-        <planeGeometry args={[radius * 1.51, radius * 1.51]} />
+      <mesh geometry={geometry.rim} position={[0, 0, 0.075]}>
+        <meshStandardMaterial
+          ref={rim}
+          color="#ad8b60"
+          metalness={0.53}
+          roughness={0.28}
+          emissive={tone.gold}
+          emissiveIntensity={role === "hover" ? 0.3 : 0.08}
+        />
+      </mesh>
+      <mesh geometry={geometry.logo} position={[0, 0, 0.101]}>
         <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
       </mesh>
-    </>
+    </group>
   );
 }
 
-type Props = {
-  names: string[];
-  selected: number;
-  group: number;
+function Pathway({
+  from,
+  to,
+  color,
+  bright,
+  reduced,
+}: {
+  from: Vector3;
+  to: Vector3;
+  color: string;
+  bright: boolean;
   reduced: boolean;
-  visible: boolean;
-  rich: boolean;
-  onSelect: (index: number) => void;
-  onReady: () => void;
-  onFailure: () => void;
-};
+}) {
+  const path = useRef<Group>(null);
+  const material = useRef<MeshBasicMaterial>(null);
+  const tint = useMemo(() => new Color(color), [color]);
+  const { center, length, rotation } = useMemo(() => {
+    const direction = to.clone().sub(from);
+    return {
+      center: from.clone().lerp(to, 0.5),
+      length: direction.length(),
+      rotation: new Quaternion().setFromUnitVectors(up, direction.normalize()),
+    };
+  }, [from, to]);
+  useFrame(({ invalidate }, delta) => {
+    if (!path.current) return;
+    path.current.scale.y = reduced ? 1 : MathUtils.damp(path.current.scale.y, 1, 9, delta);
+    const changing =
+      material.current &&
+      easeColor(material.current.color, tint, reduced ? 1 : 1 - Math.exp(-9 * delta));
+    if (path.current.scale.y < 0.998 || changing) invalidate();
+  });
+
+  return (
+    <group position={center} quaternion={rotation} ref={path} scale={[1, reduced ? 1 : 0.08, 1]}>
+      <mesh raycast={() => undefined}>
+        <cylinderGeometry args={[0.009, 0.009, length, 5]} />
+        <meshBasicMaterial
+          ref={material}
+          color="#ad8b60"
+          transparent
+          opacity={bright ? 0.85 : 0.54}
+        />
+      </mesh>
+    </group>
+  );
+}
 
 function Orbits({
   names,
   selected,
-  group,
+  hovered,
+  links,
   reduced,
+  motion,
+  onInvalidate,
+  onHover,
   onSelect,
   onReady,
   onFailure,
   resolved,
 }: Omit<Props, "visible" | "rich"> & { resolved: ResolvedTheme }) {
-  const tilt = useRef<Group>(null);
-  const core = useRef<Group>(null);
+  const rig = useRef<Group>(null);
+  const warm = useRef<DirectionalLight>(null);
+  const cool = useRef<DirectionalLight>(null);
+  const rings = useRef<(MeshStandardMaterial | null)[]>([]);
   const { invalidate, gl } = useThree();
-  const color = useMemo(
-    () => new Color(orbits[resolved][group] ?? orbits[resolved][0]),
-    [resolved, group],
-  );
+  const tone = palette[resolved];
   const daylight = resolved === "light";
-  const nodes = names
-    .map((name, index) => ({ name, index }))
-    .filter(({ index }) => index !== selected);
+  const colors = useMemo(
+    () => ({
+      warm: new Color(tone.warm),
+      cool: new Color(tone.cool),
+      field: new Color(tone.field),
+    }),
+    [tone],
+  );
+  const geometry = useMemo(() => createBadgeGeometry(), []);
+  useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
+
+  const related = relatedTechnologies(hovered ?? selected);
+  const layout = useMemo(() => {
+    const orbit = names.filter((name) => name !== selected);
+    const positions = new Map([[selected, new Vector3(0, 0, 0.42)]]);
+    orbit.forEach((name, index) => {
+      const angle = (index / orbit.length) * Math.PI * 2 + 0.24;
+      positions.set(
+        name,
+        new Vector3(Math.cos(angle) * 3.36, Math.sin(angle) * 1.76, Math.sin(angle) * 0.46),
+      );
+    });
+    return positions;
+  }, [names, selected]);
 
   useEffect(() => {
+    onInvalidate(invalidate);
     const frame = requestAnimationFrame(onReady);
     const lost = (event: Event) => {
       event.preventDefault();
@@ -99,93 +304,129 @@ function Orbits({
     };
     gl.domElement.addEventListener("webglcontextlost", lost);
     return () => {
+      onInvalidate(null);
       cancelAnimationFrame(frame);
       gl.domElement.removeEventListener("webglcontextlost", lost);
     };
-  }, [gl, onReady, onFailure]);
+  }, [gl, invalidate, onInvalidate, onReady, onFailure]);
 
-  useFrame((_, delta) => {
-    if (!tilt.current || !core.current) return;
-    const target = reduced
-      ? 0
-      : (selected - Math.min(names.length, 4) / 2) * 0.09 + (group % 2 ? -0.2 : 0.12);
-    const rotation = tilt.current.rotation.z;
-    tilt.current.rotation.z = MathUtils.damp(rotation, target, 9, delta);
-    core.current.scale.lerp(activeScale, reduced ? 1 : 1 - Math.exp(-10 * delta));
-    if (Math.abs(rotation - target) > 0.001 || core.current.scale.x < 0.999) invalidate();
+  useFrame(({ camera, size }, delta) => {
+    if (!rig.current) return;
+    const state = motion.current;
+    const rotation = rig.current.rotation;
+    const aspect = size.width / Math.max(size.height, 1);
+    const depth = Math.max(8.15, 11.7 / aspect);
+    const x = state.dragX - (reduced ? 0 : state.y * 0.1);
+    const y = state.dragY + (reduced ? 0 : state.x * 0.12);
+    const offsetX = reduced ? 0 : state.x * 0.19;
+    const offsetY = reduced ? 0 : -state.y * 0.13;
+    const move = (value: number, next: number) =>
+      reduced || Math.abs(value - next) < 0.001 ? next : MathUtils.damp(value, next, 10, delta);
+    rotation.x = move(rotation.x, x);
+    rotation.y = move(rotation.y, y);
+    const perspective = camera as PerspectiveCamera;
+    camera.position.set(move(camera.position.x, offsetX), move(camera.position.y, offsetY), depth);
+    perspective.lookAt(0, 0, 0);
+    const fade = reduced ? 1 : 1 - Math.exp(-9 * delta);
+    const lights = [
+      warm.current && easeColor(warm.current.color, colors.warm, fade),
+      cool.current && easeColor(cool.current.color, colors.cool, fade),
+      ...rings.current.map((ring) => ring && easeColor(ring.color, colors.field, fade)),
+    ];
+    if (
+      Math.abs(rotation.x - x) +
+        Math.abs(rotation.y - y) +
+        Math.abs(camera.position.x - offsetX) +
+        Math.abs(camera.position.y - offsetY) >
+        0.0001 ||
+      lights.some(Boolean)
+    )
+      invalidate();
   });
 
+  const origin = layout.get(hovered ?? selected)!;
   return (
     <>
-      <group ref={tilt}>
-        {[1.65, 2.35, 3.05].map((radius, index) => (
+      <ambientLight intensity={daylight ? 1.65 : 1.24} />
+      <directionalLight ref={warm} intensity={3.15} position={[-3, 4, 5]} />
+      <directionalLight ref={cool} intensity={1.23} position={[4, -2, 3]} />
+      <group ref={rig}>
+        {[0, 1, 2].map((ring) => (
           <mesh
-            key={radius}
-            rotation={[0.63 + index * 0.2, 0.16 - index * 0.3, 0.31 + index * 0.77]}
+            key={ring}
+            position={[0, 0, -0.28 - ring * 0.07]}
+            scale={[1, 0.52 + ring * 0.039, 1]}
+            rotation={[0.19 + ring * 0.17, 0.09, 0.1 - ring * 0.08]}
+            raycast={() => undefined}
           >
-            <torusGeometry args={[radius, 0.013, 6, 90]} />
-            <meshBasicMaterial
-              color={color}
+            <torusGeometry args={[2.89 + ring * 0.41, ring === 1 ? 0.017 : 0.009, 6, 88]} />
+            <meshStandardMaterial
+              color="#826c54"
+              ref={(material) => {
+                rings.current[ring] = material;
+              }}
+              metalness={0.42}
+              roughness={0.44}
               transparent
-              opacity={(daylight ? 0.48 : 0.31) + index * 0.07}
+              opacity={ring === 1 ? 0.87 : 0.53}
             />
           </mesh>
         ))}
-        {nodes.map(({ name, index }, node) => {
-          const angle = (node / nodes.length) * Math.PI * 2 + 0.38;
-          const radius = nodes.length < 3 ? 2.2 : 2.54;
-          return (
-            <group
-              key={name}
-              position={[
-                Math.cos(angle) * radius,
-                Math.sin(angle) * radius * 0.73,
-                Math.sin(angle) * 0.25,
-              ]}
-              onClick={(event) => {
-                event.stopPropagation();
-                onSelect(index);
-              }}
-            >
-              <Emblem name={name} radius={0.37} />
-            </group>
-          );
-        })}
-      </group>
-      <group ref={core} key={names[selected]} scale={reduced ? 1 : 0.82} position={[0, 0, 0.62]}>
-        <mesh rotation={[0.24, -0.32, 0.12]}>
-          <icosahedronGeometry args={[1.25, 0]} />
-          <meshStandardMaterial
-            color={daylight ? "#b8b9b3" : "#42494b"}
-            emissive={color}
-            emissiveIntensity={daylight ? 0.04 : 0.16}
-            metalness={0.56}
-            roughness={daylight ? 0.6 : 0.35}
+        {links &&
+          origin &&
+          related.map((name) => {
+            const target = layout.get(name);
+            return (
+              target && (
+                <Pathway
+                  key={(hovered ?? selected) + name}
+                  from={origin}
+                  to={target}
+                  color={tone.gold}
+                  bright={Boolean(hovered)}
+                  reduced={reduced}
+                />
+              )
+            );
+          })}
+        {names.map((name) => (
+          <Badge
+            key={name}
+            name={name}
+            target={layout.get(name)!}
+            geometry={geometry}
+            tone={tone}
+            daylight={daylight}
+            reduced={reduced}
+            motion={motion}
+            role={
+              name === selected
+                ? "center"
+                : name === hovered
+                  ? "hover"
+                  : links && related.includes(name)
+                    ? "related"
+                    : "orbit"
+            }
+            onSelect={onSelect}
+            onHover={onHover}
           />
-        </mesh>
+        ))}
       </group>
     </>
   );
 }
-
-const activeScale = new Vector3(1, 1, 1);
 
 export default function Constellation({ visible, rich, ...props }: Props) {
   const { resolved } = useTheme();
   return (
     <div className="stack-webgl" aria-hidden="true">
       <Canvas
-        camera={{ position: [0, 0, 10], fov: 37, near: 0.1, far: 35 }}
+        camera={{ position: [0, 0, 8.1], fov: 41, near: 0.1, far: 35 }}
         frameloop={visible ? "demand" : "never"}
-        dpr={[1, rich ? 1.48 : 1.16]}
-        gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
+        dpr={[1, rich ? 1.45 : 1.12]}
+        gl={{ alpha: true, antialias: rich, powerPreference: "low-power" }}
       >
-        <ambientLight intensity={resolved === "light" ? 1.8 : 1.55} />
-        <directionalLight
-          color={resolved === "light" ? "#fff3e1" : "#cedeea"}
-          intensity={2.8}
-          position={[-3, 4, 5]}
-        />
         <Orbits {...props} resolved={resolved} />
       </Canvas>
     </div>

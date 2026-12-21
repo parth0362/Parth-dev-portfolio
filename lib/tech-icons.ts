@@ -21,6 +21,7 @@ import {
   siTailwindcss,
   siTypescript,
   siUbuntu,
+  siVercel,
 } from "simple-icons";
 import type { SimpleIcon } from "simple-icons";
 
@@ -43,6 +44,7 @@ export const techIcons: Partial<Record<string, SimpleIcon>> = {
   Ubuntu: siUbuntu,
   Nginx: siNginx,
   PM2: siPm2,
+  Vercel: siVercel,
   Stripe: siStripe,
   Firebase: siFirebase,
   "Google Cloud Storage": siGooglecloud,

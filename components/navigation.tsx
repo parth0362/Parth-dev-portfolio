@@ -12,6 +12,7 @@ const links = [
   { id: "architecture", name: "Engineering" },
   { id: "stack", name: "Stack" },
   { id: "lab", name: "Lab" },
+  { id: "creative", name: "Creative" },
   { id: "about", name: "About" },
 ];
 

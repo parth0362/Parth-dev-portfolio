@@ -6,6 +6,7 @@ import { Navigation } from "@/components/navigation";
 import { Reveals } from "@/components/reveals";
 import { BackToGallery } from "@/components/project-navigation";
 import { ScreenshotGallery } from "@/components/screenshot-gallery";
+import { ShreejiImpact, ShreejiMarketingGallery } from "@/components/shreeji-marketing";
 import { Workflow } from "@/components/workflow";
 import { caseStudies } from "@/lib/case-studies";
 import { ProjectVisual } from "@/components/project-visual";
@@ -22,23 +23,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = projects.find((item) => item.slug === slug);
   if (!project) return {};
+  const title =
+    slug === "shreeji-furniture"
+      ? "Shreeji Furniture — Website Development & Digital Marketing"
+      : project.name;
   const images = project.screenshot
     ? [{ url: project.screenshot.src, alt: project.screenshot.alt }]
     : undefined;
   return {
-    title: project.name,
+    title,
     description: project.summary,
     alternates: publicSiteUrl ? { canonical: `/projects/${slug}` } : undefined,
     openGraph: {
       type: "article",
-      title: `${project.name} · Parth Panchal`,
+      title: `${title} · Parth Panchal`,
       description: project.summary,
       url: publicSiteUrl ? `/projects/${slug}` : undefined,
       images,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${project.name} · Parth Panchal`,
+      title: `${title} · Parth Panchal`,
       description: project.summary,
       images,
     },
@@ -51,6 +56,7 @@ export default async function ProjectPage({ params }: Props) {
   const project = projects[index];
   const study = caseStudies[slug];
   if (!project || !study) notFound();
+  const shreeji = slug === "shreeji-furniture";
   const next = projects[(index + 1) % projects.length];
   const organization = experience.find(({ id }) => id === project.organization);
   const schema = {
@@ -58,6 +64,9 @@ export default async function ProjectPage({ params }: Props) {
     "@type": "CreativeWork",
     name: project.name,
     description: project.summary,
+    ...(shreeji && {
+      keywords: ["Website development", "Meta advertising", "Creative design", "Ahmedabad"],
+    }),
     about: { "@type": "Thing", name: project.name, url: project.url },
     author: { "@type": "Person", name: personal.name, url: publicSiteUrl },
     url: publicSiteUrl ? `${publicSiteUrl}/projects/${slug}` : undefined,
@@ -131,9 +140,13 @@ export default async function ProjectPage({ params }: Props) {
               <p className="eyebrow">On this page</p>
               <a href="#overview">Overview</a>
               <a href="#role">My role</a>
-              <a href="#workflow">Workflow</a>
+              {shreeji && <a href="#creative-work">Creative work</a>}
+              <a href="#workflow">{shreeji ? "Marketing workflow" : "Workflow"}</a>
+              {shreeji && <a href="#business-impact">Business impact</a>}
               <a href="#technical-work">Technical work</a>
-              {project.screenshot && <a href="#gallery">Gallery</a>}
+              {project.screenshot && (
+                <a href="#gallery">{shreeji ? "Website gallery" : "Gallery"}</a>
+              )}
             </nav>
           </aside>
           <div className="case-sections">
@@ -158,10 +171,12 @@ export default async function ProjectPage({ params }: Props) {
                 ))}
               </div>
             </section>
+            {shreeji && <ShreejiMarketingGallery />}
             <section id="workflow" className="case-chapter" data-reveal>
               <h2>{study.workflow.title}</h2>
               <Workflow flow={study.workflow} />
             </section>
+            {shreeji && <ShreejiImpact />}
             <section id="technical-work" className="case-chapter" data-reveal>
               <h2>Technical considerations</h2>
               <div className="case-work-grid">
@@ -199,7 +214,7 @@ export default async function ProjectPage({ params }: Props) {
             </section>
             {project.screenshot && (
               <section id="gallery" className="case-chapter" data-reveal>
-                <h2>Project gallery</h2>
+                <h2>{shreeji ? "Website gallery" : "Project gallery"}</h2>
                 <ScreenshotGallery capture={project.screenshot} />
               </section>
             )}

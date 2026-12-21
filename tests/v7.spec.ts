@@ -3,6 +3,7 @@ import { projects } from "../lib/portfolio";
 import { themeColors, themeKey, themeNames, type Theme } from "../lib/theme";
 
 async function choose(page: Page, theme: Theme) {
+  await expect(page.locator("html")).toHaveAttribute("data-graphics", /^(low|medium|high)$/);
   const trigger = page.getByRole("button", { name: /^Theme preference,/ });
   await expect(trigger).toBeVisible();
   const bounds = (await trigger.boundingBox())!;
@@ -80,8 +81,12 @@ test("theme commands, System changes, and the navbar share the selected preferen
   const root = page.locator("html");
   const trigger = page.getByRole("button", { name: /^Theme preference,/ });
   await trigger.focus();
-  await page.keyboard.press("Control+k");
   const quick = page.getByRole("dialog", { name: "Go to" });
+  // The key listener is installed during hydration, after the static navigation is visible.
+  await expect(async () => {
+    if (!(await quick.isVisible())) await page.keyboard.press("Control+k");
+    await expect(quick).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 7000 });
   const search = quick.getByRole("textbox", { name: "Search destinations" });
   await search.fill("system theme");
   await search.press("ArrowDown");
