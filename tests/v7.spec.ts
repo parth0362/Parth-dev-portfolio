@@ -137,12 +137,15 @@ test("theme changes retain the request trace, live demos, and WhatsApp draft", a
 
   const lab = page.locator("#lab");
   const cards = lab.getByRole("article");
-  await cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" }).click();
+  await expect(
+    cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" }),
+  ).toHaveAttribute("aria-expanded", "true");
   const api = lab.getByRole("region", { name: "Try an API demo" });
   const action = api.getByRole("button", { name: /Check slots/ });
   await action.click();
   await choose(page, "light");
   await expect(action).toHaveAttribute("aria-pressed", "true");
+  await expect(api.locator(".api-fallback-pipeline")).toHaveAttribute("data-stage", "done");
   await expect(api.locator(".response-window .json-key").first()).toBeVisible();
   await expect(api.locator(".response-window")).toContainText("09:30 AM");
 
@@ -154,6 +157,7 @@ test("theme changes retain the request trace, live demos, and WhatsApp draft", a
   await booking.getByRole("button", { name: "Confirm appointment" }).click();
   await choose(page, "dark");
   await expect(booking.locator(".booking-stage-title")).toHaveText("Confirmed");
+  await expect(booking.locator(".booking-badge")).toHaveText("Confirmed");
 
   const form = page.getByRole("form", { name: "Let’s start a conversation." });
   await form.getByRole("button", { name: "Send Inquiry" }).click();

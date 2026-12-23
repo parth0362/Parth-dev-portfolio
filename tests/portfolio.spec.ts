@@ -477,12 +477,35 @@ test("live demos, command menu, and contact copy", async ({ page, context, reque
   await expect(lab.getByRole("tablist")).toHaveCount(0);
   await expect(lab.getByRole("heading", { name: "Terrain study" })).toHaveCount(0);
 
-  await cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" }).click();
+  const apiToggle = cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" });
+  await expect(apiToggle).toHaveAttribute("aria-expanded", "true");
   const api = lab.getByRole("region", { name: "Try an API demo" });
-  await api.getByRole("button", { name: /Create booking/ }).click();
-  await expect(api.locator(".response-window")).toContainText("HTTP 201");
-  await expect(api.locator(".response-window")).toContainText("APT-408");
+  const stage = api.locator(".api-visual-stage");
+  await expect(stage).toHaveAttribute("data-stage", "idle");
+  await expect(stage.locator("canvas")).toHaveCount(0);
+  for (const node of ["Browser", "Server", "Database"]) {
+    await expect(stage.getByText(node, { exact: true })).toBeVisible();
+  }
+  const actions = api.getByRole("group", { name: "API actions" });
+  const preview = api.locator(".response-window");
+  for (const [label, status, sample] of [
+    [/Get patients/, "200", "PT-101"],
+    [/Create booking/, "201", "APT-408"],
+    [/Check slots/, "200", "09:30 AM"],
+    [/Cancel visit/, "200", "Cancelled"],
+  ] as const) {
+    const action = actions.getByRole("button", { name: label });
+    await action.click();
+    await expect(action).toHaveAttribute("aria-pressed", "true");
+    await expect(stage).toHaveAttribute("data-stage", "done");
+    await expect(preview).toContainText(`HTTP ${status}`);
+    await expect(preview).toContainText(sample);
+  }
   await api.getByRole("button", { name: "Close demo" }).click();
+  await expect(api).toBeHidden();
+  await expect(apiToggle).toHaveAttribute("aria-expanded", "false");
+  await apiToggle.click();
+  await expect(stage).toHaveAttribute("data-stage", "idle");
 
   for (const [id, status, expected] of [
     ["studio-light", 200, "studio-light"],
@@ -499,13 +522,21 @@ test("live demos, command menu, and contact copy", async ({ page, context, reque
     .getByRole("button", { name: "Try it" })
     .click();
   const booking = lab.getByRole("region", { name: "Book an Appointment demo" });
-  for (const action of [
-    "Confirm appointment",
-    "Start consultation",
-    "Move to billing",
-    "Mark as done",
+  await expect(api).toBeHidden();
+  const pass = booking.locator(".booking-summary");
+  await expect(pass).toContainText("Clinic Pass / Token #A-14");
+  const stepper = booking.getByRole("list", { name: "Appointment flow stages" });
+  const currentStep = stepper.locator('[aria-current="step"] .booking-label');
+  await expect(currentStep).toHaveText("Requested");
+  for (const [action, status] of [
+    ["Confirm appointment", "Confirmed"],
+    ["Start consultation", "Consultation"],
+    ["Move to billing", "Billing"],
+    ["Mark as done", "Done"],
   ]) {
     await booking.getByRole("button", { name: action, exact: true }).click();
+    await expect(currentStep).toHaveText(status);
+    await expect(pass.locator(".booking-badge")).toHaveText(status);
   }
   await expect(booking.locator(".booking-stage-title")).toHaveText("Done");
   await booking.getByRole("button", { name: "Reset flow" }).click();
