@@ -161,7 +161,7 @@ const bookingStages = [
 ] as const;
 
 export function DeveloperLab() {
-  const [openDemo, setOpenDemo] = useState<DemoKey>(null);
+  const [openDemo, setOpenDemo] = useState<DemoKey>("api");
   const panelRef = useRef<HTMLDivElement>(null);
 
   function launch(demo: Exclude<DemoKey, null>) {
@@ -274,6 +274,7 @@ function TryApiDemo() {
   const [stage, setStage] = useState<ApiStage>("idle");
   const [responseVisible, setResponseVisible] = useState(false);
   const [webglState, setWebglState] = useState<"pending" | "live" | "fallback">("pending");
+  const [nearby, setNearby] = useState(false);
   const [visible, setVisible] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -294,26 +295,32 @@ function TryApiDemo() {
     if (!node) return;
     let intersecting = false;
     const sync = () => setVisible(intersecting && !document.hidden);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        intersecting = entry.isIntersecting;
-        sync();
-        if (intersecting) {
-          setWebglState((cur) =>
-            cur === "pending" ? (supportsWebGL() ? "live" : "fallback") : cur,
-          );
-        }
-      },
-      { rootMargin: "60px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      intersecting = entry.isIntersecting;
+      sync();
+    });
+    const proximity = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
+      rootMargin: "160px",
+    });
     document.addEventListener("visibilitychange", sync);
+    proximity.observe(node);
     observer.observe(node);
     return () => {
+      proximity.disconnect();
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
       timers.current.forEach((id) => window.clearTimeout(id));
     };
   }, []);
+
+  const canRender = nearby && tier !== "low" && !reducedMotion;
+  useEffect(() => {
+    if (!canRender || webglState !== "pending") return;
+    const frame = requestAnimationFrame(() => {
+      setWebglState(supportsWebGL() ? "live" : "fallback");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [canRender, webglState]);
 
   function runAction(action: (typeof apiActions)[number]) {
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -361,7 +368,7 @@ function TryApiDemo() {
       </div>
 
       <div className="api-visual-stage" ref={stageRef} data-stage={stage}>
-        {webglState === "live" && tier !== "low" && !reducedMotion ? (
+        {webglState === "live" && canRender ? (
           <SceneBoundary onFailure={fallBack}>
             <ApiPacketScene
               stage={stage}
@@ -459,13 +466,36 @@ function BookingDemo() {
 
   return (
     <div className="booking-demo">
-      <div className="booking-summary">
+      <div
+        className="booking-summary"
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse") return;
+          const card = event.currentTarget;
+          const bounds = card.getBoundingClientRect();
+          card.style.setProperty(
+            "--pass-x",
+            (0.5 - (event.clientY - bounds.top) / bounds.height) * 5 + "deg",
+          );
+          card.style.setProperty(
+            "--pass-y",
+            ((event.clientX - bounds.left) / bounds.width - 0.5) * 6 + "deg",
+          );
+        }}
+        onPointerLeave={({ currentTarget }) => {
+          currentTarget.style.removeProperty("--pass-x");
+          currentTarget.style.removeProperty("--pass-y");
+        }}
+      >
         <div>
-          <span className="eyebrow">Demo patient record</span>
+          <span className="eyebrow">Clinic Pass / Token #A-14</span>
           <h4>Maya Patel · General Checkup</h4>
-          <p className="mono">Dr. R. Mehta · Tue, 10:30 AM · Token #A-14</p>
+          <p className="mono">Dr. R. Mehta · Tue, 10:30 AM</p>
         </div>
-        <span className="booking-badge mono" data-done={step === bookingStages.length - 1}>
+        <span
+          key={step}
+          className="booking-badge mono"
+          data-done={step === bookingStages.length - 1}
+        >
           {current.key}
         </span>
       </div>

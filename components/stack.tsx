@@ -412,277 +412,279 @@ export function Stack() {
 
   return (
     <div className="stack-track" ref={track}>
-      <div className="stack-composition shell-wide" data-category={group.name}>
-        <div
-          className="technology-explorer"
-          ref={explorer}
-          data-engaged={active}
-          onKeyDown={(event) => {
-            if (!active || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-            const next = selected + (event.key === "ArrowLeft" ? -1 : 1);
-            if (next < 0 || next >= tools.length) return;
-            event.preventDefault();
-            selectIndex(next);
-            setHovered(null);
-          }}
-        >
+      <div className="stack-pin-range">
+        <div className="stack-composition shell-wide" data-category={group.name}>
           <div
-            className="stack-stage"
-            ref={stage}
-            data-renderer={sceneReady ? "webgl" : "preview"}
-            data-dragging={dragging}
-            data-cursor={
-              hovered ? "technology" : active ? "grab" : sceneReady ? "studio" : undefined
-            }
-            data-drag-cursor={sceneReady ? "" : undefined}
-            onPointerMove={movePointer}
-            onPointerLeave={() => {
-              Object.assign(motion.current, { x: 0, y: 0 });
-              if (!motion.current.dragging) gesture.current = null;
+            className="technology-explorer"
+            ref={explorer}
+            data-engaged={active}
+            onKeyDown={(event) => {
+              if (!active || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+              const next = selected + (event.key === "ArrowLeft" ? -1 : 1);
+              if (next < 0 || next >= tools.length) return;
+              event.preventDefault();
+              selectIndex(next);
               setHovered(null);
-              motion.current.invalidate?.();
-            }}
-            onPointerDown={(event) => {
-              if (
-                !sceneReady ||
-                !event.isPrimary ||
-                event.button !== 0 ||
-                (event.pointerType === "touch" && !active)
-              )
-                return;
-              suppressClick.current = false;
-              gesture.current = {
-                id: event.pointerId,
-                x: event.clientX,
-                y: event.clientY,
-                baseX: motion.current.dragX,
-                baseY: motion.current.dragY,
-                lastX: event.clientX,
-                lastY: event.clientY,
-                velocityX: 0,
-                velocityY: 0,
-                time: event.timeStamp,
-              };
-            }}
-            onPointerUp={(event) => endPointer(event, true)}
-            onPointerCancel={(event) => endPointer(event)}
-            onLostPointerCapture={(event) => {
-              if (event.target === event.currentTarget) endPointer(event);
-            }}
-            onClickCapture={(event) => {
-              if (!suppressClick.current) return;
-              suppressClick.current = false;
-              event.stopPropagation();
             }}
           >
-            <div className="stack-orbit-preview" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="stack-core-logo" aria-hidden="true">
-              <TechnologyLogo name={name} />
-            </div>
-            {sceneState.enabled && (
-              <SceneBoundary onFailure={fail}>
-                <Constellation
-                  names={sceneNames}
-                  selected={name}
-                  hovered={hovered}
-                  links={links}
-                  motion={motion}
-                  onInvalidate={onInvalidate}
-                  onHover={setHovered}
-                  onSelect={selectTechnology}
-                  visible={sceneState.visible}
-                  rich={tier === "high"}
-                  reduced={Boolean(reduceMotion)}
-                  onReady={onReady}
-                  onFailure={fail}
-                />
-              </SceneBoundary>
-            )}
-            {sceneReady && (
-              <span
-                className="technology-node-label"
-                data-highlighted={Boolean(hovered)}
-                aria-hidden="true"
-              >
-                {hovered ?? name}
-              </span>
-            )}
-          </div>
-          <div
-            className="technology-controls"
-            role="group"
-            aria-label="Technology explorer controls"
-          >
-            <div className="technology-control-row">
-              {preference !== "performance" && !unavailable && (
-                <button
-                  type="button"
-                  ref={engageButton}
-                  aria-pressed={active}
-                  onClick={() => {
-                    if (active) leaveExplorer();
-                    else {
-                      setRequested(true);
-                      setEngaged(true);
-                      keepSelection();
-                    }
-                  }}
-                >
-                  <Orbit size={16} aria-hidden="true" />{" "}
-                  {active ? "Exit exploration" : "Explore in 3D"}
-                </button>
-              )}
-              {sceneReady && (
-                <button type="button" onClick={resetView}>
-                  <RotateCcw size={15} aria-hidden="true" /> Reset view
-                </button>
-              )}
-              <button
-                type="button"
-                aria-pressed={links}
-                onClick={() => {
-                  setLinks(!links);
-                  setHovered(null);
-                }}
-              >
-                Connections
-              </button>
-              <button
-                type="button"
-                aria-label="Previous technology"
-                disabled={selected === 0}
-                onClick={() => selectTechnology(tools[selected - 1][0])}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next technology"
-                disabled={selected === tools.length - 1}
-                onClick={() => selectTechnology(tools[selected + 1][0])}
-              >
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <p className="technology-hint" role="status">
-              {active && sceneReady && (
-                <>
-                  <span className="technology-wheel-hint">Wheel or arrow keys to browse. </span>Drag
-                  to rotate. Escape or tap outside to exit.
-                </>
-              )}
-              {active && !sceneReady && "Loading the 3D explorer…"}
-              {!active && sceneReady && (
-                <>
-                  Explore in 3D for rotation and focused browsing.
-                  <span className="technology-wheel-hint">
-                    {" "}
-                    You can also drag the scene directly.
-                  </span>
-                </>
-              )}
-              {!active &&
-                !sceneReady &&
-                (unavailable || preference === "performance") &&
-                "Use the technology list to explore tools and their connections."}
-              {!active &&
-                !sceneReady &&
-                !unavailable &&
-                preference !== "performance" &&
-                "Select a technology below, or open the interactive 3D view."}
-            </p>
-          </div>
-        </div>
-        <div className="stack-panel">
-          <div className="stack-scroll-controls">
-            <span className="eyebrow">{group.name}</span>
-            <button
-              type="button"
-              aria-pressed={follow}
-              onClick={() => {
-                leaveExplorer();
-                manuallySet.current = false;
-                setFollow(true);
-                resumeScroll.current?.();
+            <div
+              className="stack-stage"
+              ref={stage}
+              data-renderer={sceneReady ? "webgl" : "preview"}
+              data-dragging={dragging}
+              data-cursor={
+                hovered ? "technology" : active ? "grab" : sceneReady ? "studio" : undefined
+              }
+              data-drag-cursor={sceneReady ? "" : undefined}
+              onPointerMove={movePointer}
+              onPointerLeave={() => {
+                Object.assign(motion.current, { x: 0, y: 0 });
+                if (!motion.current.dragging) gesture.current = null;
+                setHovered(null);
+                motion.current.invalidate?.();
+              }}
+              onPointerDown={(event) => {
+                if (
+                  !sceneReady ||
+                  !event.isPrimary ||
+                  event.button !== 0 ||
+                  (event.pointerType === "touch" && !active)
+                )
+                  return;
+                suppressClick.current = false;
+                gesture.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                  baseX: motion.current.dragX,
+                  baseY: motion.current.dragY,
+                  lastX: event.clientX,
+                  lastY: event.clientY,
+                  velocityX: 0,
+                  velocityY: 0,
+                  time: event.timeStamp,
+                };
+              }}
+              onPointerUp={(event) => endPointer(event, true)}
+              onPointerCancel={(event) => endPointer(event)}
+              onLostPointerCapture={(event) => {
+                if (event.target === event.currentTarget) endPointer(event);
+              }}
+              onClickCapture={(event) => {
+                if (!suppressClick.current) return;
+                suppressClick.current = false;
+                event.stopPropagation();
               }}
             >
-              Follow scroll
-            </button>
-          </div>
-          <div className="stack-categories" role="group" aria-label="Technology categories">
-            {techGroups.map((item, index) => (
-              <button
-                key={item.name}
-                type="button"
-                aria-pressed={index === category}
-                onClick={() => selectCategory(index, true)}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-          <div
-            className="tech-list"
-            ref={technologyList}
-            role="group"
-            aria-label={group.name + " technologies"}
-          >
-            {tools.map(([tool], index) => (
-              <button
-                key={tool}
-                type="button"
-                aria-pressed={index === selected}
-                data-cursor="technology"
-                onClick={() => selectTechnology(tool)}
-              >
-                <TechnologyLogo name={tool} /> <span>{tool}</span>
-              </button>
-            ))}
-          </div>
-          <div className="tech-detail" aria-live="polite" aria-atomic="true">
-            <div key={name}>
-              <p className="eyebrow">{group.name}</p>
-              <h3>{name}</h3>
-              <p>{description}</p>
-              <p className="technology-use">{technologyUse(name)}</p>
+              <div className="stack-orbit-preview" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="stack-core-logo" aria-hidden="true">
+                <TechnologyLogo name={name} />
+              </div>
+              {sceneState.enabled && (
+                <SceneBoundary onFailure={fail}>
+                  <Constellation
+                    names={sceneNames}
+                    selected={name}
+                    hovered={hovered}
+                    links={links}
+                    motion={motion}
+                    onInvalidate={onInvalidate}
+                    onHover={setHovered}
+                    onSelect={selectTechnology}
+                    visible={sceneState.visible}
+                    rich={tier === "high"}
+                    reduced={Boolean(reduceMotion)}
+                    onReady={onReady}
+                    onFailure={fail}
+                  />
+                </SceneBoundary>
+              )}
+              {sceneReady && (
+                <span
+                  className="technology-node-label"
+                  data-highlighted={Boolean(hovered)}
+                  aria-hidden="true"
+                >
+                  {hovered ?? name}
+                </span>
+              )}
+            </div>
+            <div
+              className="technology-controls"
+              role="group"
+              aria-label="Technology explorer controls"
+            >
+              <div className="technology-control-row">
+                {preference !== "performance" && !unavailable && (
+                  <button
+                    type="button"
+                    ref={engageButton}
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (active) leaveExplorer();
+                      else {
+                        setRequested(true);
+                        setEngaged(true);
+                        keepSelection();
+                      }
+                    }}
+                  >
+                    <Orbit size={16} aria-hidden="true" />{" "}
+                    {active ? "Exit exploration" : "Explore in 3D"}
+                  </button>
+                )}
+                {sceneReady && (
+                  <button type="button" onClick={resetView}>
+                    <RotateCcw size={15} aria-hidden="true" /> Reset view
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={links}
+                  onClick={() => {
+                    setLinks(!links);
+                    setHovered(null);
+                  }}
+                >
+                  Connections
+                </button>
+                <button
+                  type="button"
+                  aria-label="Previous technology"
+                  disabled={selected === 0}
+                  onClick={() => selectTechnology(tools[selected - 1][0])}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next technology"
+                  disabled={selected === tools.length - 1}
+                  onClick={() => selectTechnology(tools[selected + 1][0])}
+                >
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="technology-hint" role="status">
+                {active && sceneReady && (
+                  <>
+                    <span className="technology-wheel-hint">Wheel or arrow keys to browse. </span>
+                    Drag to rotate. Escape or tap outside to exit.
+                  </>
+                )}
+                {active && !sceneReady && "Loading the 3D explorer…"}
+                {!active && sceneReady && (
+                  <>
+                    Explore in 3D for rotation and focused browsing.
+                    <span className="technology-wheel-hint">
+                      {" "}
+                      You can also drag the scene directly.
+                    </span>
+                  </>
+                )}
+                {!active &&
+                  !sceneReady &&
+                  (unavailable || preference === "performance") &&
+                  "Use the technology list to explore tools and their connections."}
+                {!active &&
+                  !sceneReady &&
+                  !unavailable &&
+                  preference !== "performance" &&
+                  "Select a technology below, or open the interactive 3D view."}
+              </p>
             </div>
           </div>
-          <div className="stack-combination">
-            {project && (
-              <a className="text-link technology-project" href={project.href}>
-                {project.label} <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            )}
-            {links && related.length > 0 && (
-              <>
-                <span>Common pairings</span>
-                <div className="stack-related" role="group" aria-label="Related technologies">
-                  {related.map((tool) => (
-                    <button
-                      type="button"
-                      key={tool}
-                      aria-label={`Inspect ${tool}`}
-                      data-cursor="connection"
-                      onClick={(event) => {
-                        selectTechnology(tool);
-                        if (event.detail === 0)
-                          requestAnimationFrame(() =>
-                            technologyList.current
-                              ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
-                              ?.focus({ preventScroll: true }),
-                          );
-                      }}
-                    >
-                      {tool} <ArrowUpRight size={13} aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+          <div className="stack-panel">
+            <div className="stack-scroll-controls">
+              <span className="eyebrow">{group.name}</span>
+              <button
+                type="button"
+                aria-pressed={follow}
+                onClick={() => {
+                  leaveExplorer();
+                  manuallySet.current = false;
+                  setFollow(true);
+                  resumeScroll.current?.();
+                }}
+              >
+                Follow scroll
+              </button>
+            </div>
+            <div className="stack-categories" role="group" aria-label="Technology categories">
+              {techGroups.map((item, index) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  aria-pressed={index === category}
+                  onClick={() => selectCategory(index, true)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+            <div
+              className="tech-list"
+              ref={technologyList}
+              role="group"
+              aria-label={group.name + " technologies"}
+            >
+              {tools.map(([tool], index) => (
+                <button
+                  key={tool}
+                  type="button"
+                  aria-pressed={index === selected}
+                  data-cursor="technology"
+                  onClick={() => selectTechnology(tool)}
+                >
+                  <TechnologyLogo name={tool} /> <span>{tool}</span>
+                </button>
+              ))}
+            </div>
+            <div className="tech-detail" aria-live="polite" aria-atomic="true">
+              <div key={name}>
+                <p className="eyebrow">{group.name}</p>
+                <h3>{name}</h3>
+                <p>{description}</p>
+                <p className="technology-use">{technologyUse(name)}</p>
+              </div>
+            </div>
+            <div className="stack-combination">
+              {project && (
+                <a className="text-link technology-project" href={project.href}>
+                  {project.label} <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              )}
+              {links && related.length > 0 && (
+                <>
+                  <span>Common pairings</span>
+                  <div className="stack-related" role="group" aria-label="Related technologies">
+                    {related.map((tool) => (
+                      <button
+                        type="button"
+                        key={tool}
+                        aria-label={`Inspect ${tool}`}
+                        data-cursor="connection"
+                        onClick={(event) => {
+                          selectTechnology(tool);
+                          if (event.detail === 0)
+                            requestAnimationFrame(() =>
+                              technologyList.current
+                                ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+                                ?.focus({ preventScroll: true }),
+                            );
+                        }}
+                      >
+                        {tool} <ArrowUpRight size={13} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>

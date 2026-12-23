@@ -145,7 +145,18 @@
 }
 @media (min-width: 1000px) and (min-height: 690px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .stack-section .stack-track {
-    padding-bottom: clamp(480px, 77svh, 760px);
+    --stack-travel: clamp(410px, 48svh, 520px);
+    padding-bottom: var(--stack-travel);
+  }
+  /* Keep the scroll distance inside the sticky panel’s containing block. */
+  .stack-track .stack-pin-range {
+    margin-bottom: calc(-1 * var(--stack-travel));
+    display: flow-root;
+  }
+  .stack-pin-range::after {
+    content: "";
+    display: block;
+    height: var(--stack-travel);
   }
   .stack-track .technology-explorer .stack-stage {
     min-height: 0;
