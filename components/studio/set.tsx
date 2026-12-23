@@ -135,6 +135,7 @@ type Interactive = {
   typing: boolean;
   immersive: boolean;
   hovered?: StudioHover;
+  focusedMonitor?: MonitorView;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
@@ -646,6 +647,7 @@ function Monitor({
   const [screen] = useState(createMonitorTexture);
   const group = useRef<Group>(null);
   const wash = useRef<MeshBasicMaterial>(null);
+  const backlight = useRef<MeshBasicMaterial>(null);
   const elapsed = useRef(view === "work" ? 1.2 : view === "stack" ? 3.8 : 0.4);
   const accum = useRef(0);
   useLayoutEffect(() => {
@@ -654,18 +656,24 @@ function Monitor({
   }, [screen, view, typing, resolved, invalidate]);
   useEffect(() => () => screen.dispose(), [screen]);
   useFrame((_, delta) => {
+    const emphasized = actions.hovered === view || actions.focusedMonitor === view;
+    const dt = Math.min(delta, 0.05);
     if (group.current && wash.current) {
-      const hovered = animateDetails && actions.hovered === view;
-      const depth = position[2] + (hovered ? 0.055 : 0);
-      const opacity = (resolved === "dark" ? 0.16 : 0.05) + (hovered ? 0.09 : 0);
-      const dt = Math.min(delta, 0.05);
+      const depth = position[2] + (animateDetails && actions.hovered === view ? 0.055 : 0);
+      const opacity =
+        (resolved === "dark" ? 0.16 : 0.05) + (animateDetails && emphasized ? 0.09 : 0);
       group.current.position.z = MathUtils.damp(group.current.position.z, depth, 10, dt);
       wash.current.opacity = MathUtils.damp(wash.current.opacity, opacity, 10, dt);
       if (Math.abs(group.current.position.z - depth) > 0.001) invalidate();
     }
     if (!animateScreen) return;
+    if (backlight.current) {
+      const normal = resolved === "dark" ? 0.42 : 0.14;
+      const boost = emphasized ? (resolved === "dark" ? 0.12 : 0.055) : 0;
+      backlight.current.opacity = MathUtils.damp(backlight.current.opacity, normal + boost, 9, dt);
+    }
     const clamped = Math.min(delta, 0.1);
-    elapsed.current += clamped;
+    elapsed.current += clamped * (emphasized ? 1.3 : 1);
     accum.current += clamped;
     if (accum.current < 0.07) return;
     accum.current = 0;
@@ -679,12 +687,17 @@ function Monitor({
       {...hit(() => actions.onMonitor(view), destinations[view].title, view, actions.onHint)}
     >
       {/* Soft bias backlight behind monitor */}
-      <Glow
-        texture={t.screenGlow}
-        position={[0, 0, -0.18]}
-        size={[width * 1.9, height * 1.9]}
-        opacity={resolved === "dark" ? 0.42 : 0.14}
-      />
+      <mesh position={[0, 0, -0.18]}>
+        <planeGeometry args={[width * 1.9, height * 1.9]} />
+        <meshBasicMaterial
+          ref={backlight}
+          map={t.screenGlow}
+          transparent
+          opacity={resolved === "dark" ? 0.42 : 0.14}
+          toneMapped={false}
+          depthWrite={false}
+        />
+      </mesh>
       <Block
         size={[width, height, 0.15]}
         position={[0, 0, 0]}

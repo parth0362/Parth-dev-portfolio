@@ -13,11 +13,14 @@ import {
   MathUtils,
   MOUSE,
   PCFShadowMap,
+  Plane,
   PMREMGenerator,
+  Raycaster,
   TOUCH,
   Vector2,
   Vector3,
 } from "three";
+import type { PointLight } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { LightingPreset } from "@/lib/studio";
@@ -382,6 +385,7 @@ export type StudioCanvasProps = CameraProps & {
   typing: boolean;
   immersive: boolean;
   hovered?: StudioHover;
+  focusedMonitor?: MonitorView;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
@@ -427,6 +431,69 @@ function StudioReflections() {
   return null;
 }
 
+function DeskPointerLight({ preset }: { preset: LightingPreset }) {
+  const light = useRef<PointLight>(null);
+  const pointer = useRef(new Vector2());
+  const hovering = useRef(false);
+  const ray = useRef(new Raycaster());
+  const desktop = useRef(new Plane(new Vector3(0, 1, 0), -2.5));
+  const hit = useRef(new Vector3());
+  const canvas = useThree((state) => state.gl.domElement);
+  const dark = preset === "midnight" || preset === "golden";
+
+  useEffect(() => {
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    function move(event: PointerEvent) {
+      hovering.current = fine.matches && event.pointerType === "mouse";
+      if (!hovering.current) return;
+      const bounds = canvas.getBoundingClientRect();
+      pointer.current.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        1 - ((event.clientY - bounds.top) / bounds.height) * 2,
+      );
+    }
+    function leave() {
+      hovering.current = false;
+    }
+    canvas.addEventListener("pointermove", move, { passive: true });
+    canvas.addEventListener("pointerleave", leave);
+    canvas.addEventListener("pointercancel", leave);
+    fine.addEventListener("change", leave);
+    return () => {
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("pointercancel", leave);
+      fine.removeEventListener("change", leave);
+    };
+  }, [canvas]);
+
+  useFrame(({ camera }, delta) => {
+    const lamp = light.current;
+    if (!lamp) return;
+    const dt = Math.min(delta, 0.05);
+    let strength = 0;
+    if (hovering.current) {
+      ray.current.setFromCamera(pointer.current, camera);
+      const point = ray.current.ray.intersectPlane(desktop.current, hit.current);
+      if (point && point.x > -2.8 && point.x < 4.6 && point.z > -0.55 && point.z < 1.55) {
+        lamp.position.x = MathUtils.damp(lamp.position.x, point.x, 10, dt);
+        strength = dark ? 0.85 : 0.3;
+      }
+    }
+    lamp.intensity = MathUtils.damp(lamp.intensity, strength, 10, dt);
+  });
+
+  return (
+    <pointLight
+      ref={light}
+      position={[0.8, 3.2, 1.4]}
+      color="#ffe0ba"
+      intensity={0}
+      distance={2.6}
+    />
+  );
+}
+
 export default function StudioCanvas({
   lite,
   low,
@@ -438,6 +505,7 @@ export default function StudioCanvas({
   typing,
   immersive,
   hovered,
+  focusedMonitor,
   onLamp,
   onTower,
   onTyping,
@@ -477,6 +545,7 @@ export default function StudioCanvas({
           typing={typing}
           immersive={immersive}
           hovered={hovered}
+          focusedMonitor={focusedMonitor}
           onLamp={onLamp}
           onTower={onTower}
           onTyping={onTyping}
@@ -484,6 +553,7 @@ export default function StudioCanvas({
           onHint={onHint}
         />
         <CameraRig {...camera} damping={!camera.reducedMotion && !performanceMode} />
+        {cinematic && <DeskPointerLight preset={preset} />}
         {cinematic && (
           <EffectComposer multisampling={0} depthBuffer>
             <Bloom

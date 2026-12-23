@@ -51,7 +51,12 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
   const [tower, setTower] = useState(true);
   const [typing, setTyping] = useState(false);
   const [hover, setHover] = useState<{ hint: string; target: StudioHover }>();
+  const [focusedMonitor, setFocusedMonitor] = useState<MonitorView>();
   const hint = hover?.hint;
+  const monitorFocus = (view: MonitorView) => ({
+    onFocus: () => setFocusedMonitor(view),
+    onBlur: () => setFocusedMonitor((current) => (current === view ? undefined : current)),
+  });
   const updateHint = useCallback((message: string, target: StudioHover) => {
     setHover((previous) =>
       message ? { hint: message, target } : previous?.target === target ? undefined : previous,
@@ -320,6 +325,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
                   typing={typing}
                   immersive={immersive}
                   hovered={hover?.target}
+                  focusedMonitor={focusedMonitor}
                   onLamp={changeLamp}
                   onTower={changeTower}
                   onTyping={immersive ? launchTerminal : changeTyping}
@@ -484,7 +490,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
               )}
               {!immersive &&
                 monitorLinks.map(({ view, title }) => (
-                  <a key={view} href={"#" + view} onClick={closeActions}>
+                  <a key={view} href={"#" + view} onClick={closeActions} {...monitorFocus(view)}>
                     {title}
                   </a>
                 ))}
@@ -515,6 +521,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
             <button
               type="button"
               aria-pressed={exhibit === "work"}
+              {...monitorFocus("work")}
               onClick={() => openMonitor("work")}
             >
               Project monitor
@@ -522,6 +529,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
             <button
               type="button"
               aria-pressed={exhibit === "stack"}
+              {...monitorFocus("stack")}
               onClick={() => openMonitor("stack")}
             >
               Technology monitor
@@ -529,6 +537,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
             <button
               type="button"
               aria-pressed={exhibit === "about"}
+              {...monitorFocus("about")}
               onClick={() => openMonitor("about")}
             >
               Profile monitor
