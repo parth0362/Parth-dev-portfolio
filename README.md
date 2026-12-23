@@ -1,6 +1,6 @@
 # Parth Panchal · Beyond the Code
 
-An interactive developer portfolio with a procedural studio, four case studies, and a Developer Lab.
+An interactive developer portfolio with a procedural studio, four case studies, and two live demos.
 
 ## Local development
 
@@ -19,9 +19,9 @@ Edit personal details, current roles, project information and skills in [lib/por
 
 The studio geometry, textures, materials, lights and camera controls live in [components/studio](components/studio). The fallback image is a render of the same scene. The studio and desktop technology constellation load when they approach the viewport and draw on demand. Decorative 3D scenes share one visible rendering slot. Engineering includes an interactive six-layer architecture and a conceptual record-request trace. HTML controls and fallbacks expose the same layer details on smaller screens and when WebGL is unavailable.
 
-## Developer Lab
+## Live Demos
 
-The terrain experiment edits a Three.js height field in real time, has a wireframe view, and offers a 2D cross-section of the same field when WebGL is unavailable. The request inspector sends a real request to `GET /api/lab/requests`, which serves two synthetic records and returns HTTP 200, 404 or 422. The review experiment uses a local state machine to demonstrate changes and approvals and records each action in its event history.
+Try an API visualizes a browser, server, and database exchanging a packet and displays a sample JSON response. Book an Appointment steps through a sample clinic visit from the initial request to completion. Both demos use sample data.
 
 ## Contact delivery
 

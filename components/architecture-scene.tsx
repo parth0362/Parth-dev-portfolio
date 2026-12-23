@@ -18,6 +18,7 @@ import {
   type MeshPhysicalMaterial,
 } from "three";
 import { useTheme } from "./theme";
+import { useSceneDrag } from "./use-scene-drag";
 
 type Position = [number, number, number];
 
@@ -151,13 +152,65 @@ function createSlabLabelTexture(
 
 // Route definitions connecting layers for glowing flowing data packets
 const conduitPaths: Array<[number, number, Position[]]> = [
-  [0, 1, [[-0.95, 1.23, 0.25], [-0.95, 0.89, 0.19]]],
-  [1, 2, [[-0.95, 0.23, 0.19], [-0.95, -0.11, 0.13]]],
-  [2, 3, [[-0.95, -0.77, 0.13], [-0.95, -1.11, 0.07]]],
-  [1, 4, [[0.32, 0.56, 0.12], [0.85, 0.52, 0.18], [1.18, 0.42, 0.02]]],
-  [2, 4, [[0.32, -0.44, 0.06], [0.92, -0.2, 0.16], [1.22, 0.2, 0.0]]],
-  [3, 5, [[0.32, -1.44, 0.0], [0.95, -1.38, 0.08], [1.24, -1.24, -0.06]]],
-  [4, 5, [[1.62, 0.02, -0.02], [1.62, -0.82, -0.08]]],
+  [
+    0,
+    1,
+    [
+      [-0.95, 1.23, 0.25],
+      [-0.95, 0.89, 0.19],
+    ],
+  ],
+  [
+    1,
+    2,
+    [
+      [-0.95, 0.23, 0.19],
+      [-0.95, -0.11, 0.13],
+    ],
+  ],
+  [
+    2,
+    3,
+    [
+      [-0.95, -0.77, 0.13],
+      [-0.95, -1.11, 0.07],
+    ],
+  ],
+  [
+    1,
+    4,
+    [
+      [0.32, 0.56, 0.12],
+      [0.85, 0.52, 0.18],
+      [1.18, 0.42, 0.02],
+    ],
+  ],
+  [
+    2,
+    4,
+    [
+      [0.32, -0.44, 0.06],
+      [0.92, -0.2, 0.16],
+      [1.22, 0.2, 0.0],
+    ],
+  ],
+  [
+    3,
+    5,
+    [
+      [0.32, -1.44, 0.0],
+      [0.95, -1.38, 0.08],
+      [1.24, -1.24, -0.06],
+    ],
+  ],
+  [
+    4,
+    5,
+    [
+      [1.62, 0.02, -0.02],
+      [1.62, -0.82, -0.08],
+    ],
+  ],
 ];
 
 function GlassLayer({
@@ -192,13 +245,25 @@ function GlassLayer({
     const node = group.current;
     if (!node) return;
     const dt = Math.min(delta, 0.05);
-    const targetZ = position[2] + (active ? 0.42 : 0) + Math.sin(clock.elapsedTime * 1.1 + index * 0.9) * 0.025;
+    const targetZ =
+      position[2] + (active ? 0.42 : 0) + Math.sin(clock.elapsedTime * 1.1 + index * 0.9) * 0.025;
     const targetY = position[1] + Math.sin(clock.elapsedTime * 0.9 + index * 1.2) * 0.02;
     node.position.z = MathUtils.damp(node.position.z, targetZ, 7, dt);
     node.position.y = MathUtils.damp(node.position.y, targetY, 7, dt);
     if (materialRef.current) {
-      const targetOpacity = active ? (theme === "dark" ? 0.72 : 0.88) : theme === "dark" ? 0.46 : 0.72;
-      materialRef.current.opacity = MathUtils.damp(materialRef.current.opacity, targetOpacity, 7, dt);
+      const targetOpacity = active
+        ? theme === "dark"
+          ? 0.72
+          : 0.88
+        : theme === "dark"
+          ? 0.46
+          : 0.72;
+      materialRef.current.opacity = MathUtils.damp(
+        materialRef.current.opacity,
+        targetOpacity,
+        7,
+        dt,
+      );
       materialRef.current.emissiveIntensity = MathUtils.damp(
         materialRef.current.emissiveIntensity,
         active ? 0.42 : 0.14,
@@ -214,7 +279,7 @@ function GlassLayer({
       position={position}
       onClick={(event) => {
         event.stopPropagation();
-        onSelect?.(index);
+        if (event.delta < 6) onSelect?.(index);
       }}
     >
       {/* Main translucent glass slab */}
@@ -245,7 +310,11 @@ function GlassLayer({
       </mesh>
       {/* Crisp luminous wireframe edge frame */}
       <lineSegments geometry={edgeGeo}>
-        <lineBasicMaterial color={active ? accent : palette.edge} transparent opacity={active ? 1 : 0.58} />
+        <lineBasicMaterial
+          color={active ? accent : palette.edge}
+          transparent
+          opacity={active ? 1 : 0.58}
+        />
       </lineSegments>
       {/* Top luminous accent rim */}
       <mesh position={[0, SLAB_H / 2 + 0.008, SLAB_D / 2 - 0.03]}>
@@ -268,6 +337,75 @@ function GlassLayer({
           depthWrite={false}
         />
       </mesh>
+    </group>
+  );
+}
+
+function RequestBeam({
+  from,
+  to,
+  color,
+  glow,
+}: {
+  from: number;
+  to: number;
+  color: string;
+  glow: CanvasTexture;
+}) {
+  const packet = useRef<Group>(null);
+  const beam = useRef<MeshBasicMaterial>(null);
+  const elapsed = useRef(0);
+  const { curve, tube } = useMemo(() => {
+    const low = Math.min(from, to);
+    const high = Math.max(from, to);
+    const points = conduitPaths.slice(low, high).flatMap(([, , gaps], index) => {
+      const start = positions[low + index];
+      return [
+        new Vector3(start[0], start[1], 0.82),
+        ...gaps.map(([x, y, z]) => new Vector3(x, y, z + 0.63)),
+      ];
+    });
+    points.push(new Vector3(positions[high][0], positions[high][1], 0.82));
+    if (from > to) points.reverse();
+    const curve = new CatmullRomCurve3(points);
+    return { curve, tube: new TubeGeometry(curve, 46, 0.035, 8, false) };
+  }, [from, to]);
+  useEffect(() => () => tube.dispose(), [tube]);
+  useFrame((_, delta) => {
+    if (!packet.current || !beam.current) return;
+    elapsed.current += Math.min(delta, 0.05);
+    const t = Math.min(1, elapsed.current / 0.72);
+    curve.getPointAt(t, packet.current.position);
+    packet.current.scale.setScalar(1 - MathUtils.smoothstep(t, 0.83, 1));
+    beam.current.opacity = 0.7 * Math.sin(Math.PI * Math.min(1, elapsed.current / 0.84));
+  });
+  return (
+    <group>
+      <mesh geometry={tube} raycast={() => undefined}>
+        <meshBasicMaterial
+          ref={beam}
+          color={color}
+          transparent
+          opacity={0}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <group ref={packet} position={curve.points[0]}>
+        <mesh raycast={() => undefined}>
+          <sphereGeometry args={[0.083, 14, 10]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+        <sprite scale={[0.52, 0.52, 1]} raycast={() => undefined}>
+          <spriteMaterial
+            map={glow}
+            color={color}
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </sprite>
+      </group>
     </group>
   );
 }
@@ -306,7 +444,7 @@ function DataConduit({
   const point = useMemo(() => new Vector3(), []);
 
   useFrame(({ clock }) => {
-    const t = ((clock.elapsedTime * speed + offset) % 1 + 1) % 1;
+    const t = (((clock.elapsedTime * speed + offset) % 1) + 1) % 1;
     curve.getPointAt(t, point);
     if (orbRef.current) orbRef.current.position.copy(point);
     if (haloRef.current) {
@@ -347,9 +485,11 @@ function DataConduit({
 
 export function ArchitectureScene({
   active,
+  previousLayer,
   onSelect,
 }: {
   active: number;
+  previousLayer?: number;
   onSelect?: (index: number) => void;
 }) {
   const { resolved } = useTheme();
@@ -357,8 +497,8 @@ export function ArchitectureScene({
   const palette = architecturePalette[resolved];
   const { accents } = palette;
   const rootRef = useRef<Group>(null);
-  const pointer = useRef({ x: 0, y: 0 });
   const { gl } = useThree();
+  const { aim, orbit, dragged } = useSceneDrag(gl.domElement, 0.62, 0.44);
 
   const edgeGeo = useMemo(() => {
     const box = new BoxGeometry(SLAB_W, SLAB_H, SLAB_D);
@@ -377,32 +517,12 @@ export function ArchitectureScene({
     [edgeGeo, glowTex],
   );
 
-  useEffect(() => {
-    const canvas = gl.domElement;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const rect = canvas.getBoundingClientRect();
-      pointer.current.x = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-      pointer.current.y = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-    };
-    const onLeave = () => {
-      pointer.current.x = 0;
-      pointer.current.y = 0;
-    };
-    canvas.addEventListener("pointermove", onMove, { passive: true });
-    canvas.addEventListener("pointerleave", onLeave);
-    return () => {
-      canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerleave", onLeave);
-    };
-  }, [gl]);
-
   useFrame((_, delta) => {
     const root = rootRef.current;
     if (!root) return;
     const dt = Math.min(delta, 0.05);
-    const rx = 0.08 + pointer.current.y * 0.1;
-    const ry = -0.18 + pointer.current.x * 0.16;
+    const rx = 0.08 + orbit.current.y + aim.current.y * 0.1;
+    const ry = -0.18 + orbit.current.x + aim.current.x * 0.16;
     root.rotation.x = MathUtils.damp(root.rotation.x, rx, 6, dt);
     root.rotation.y = MathUtils.damp(root.rotation.y, ry, 6, dt);
   });
@@ -428,6 +548,15 @@ export function ArchitectureScene({
           />
         );
       })}
+      {previousLayer !== undefined && previousLayer !== active && (
+        <RequestBeam
+          key={`${previousLayer}-${active}`}
+          from={previousLayer}
+          to={active}
+          color={dark ? "#ffe1a1" : "#a85518"}
+          glow={glowTex}
+        />
+      )}
       {positions.map((position, i) => (
         <GlassLayer
           key={i}
@@ -437,7 +566,9 @@ export function ArchitectureScene({
           accent={accents[i]}
           theme={resolved}
           edgeGeo={edgeGeo}
-          onSelect={onSelect}
+          onSelect={(index) => {
+            if (!dragged.current) onSelect?.(index);
+          }}
         />
       ))}
     </group>

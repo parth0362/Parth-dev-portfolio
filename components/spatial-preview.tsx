@@ -10,34 +10,33 @@ const SpatialCanvas = dynamic(() => import("./spatial-canvas"), { ssr: false });
 type Scene = "education" | "contact" | "architecture" | "globe";
 
 const candidates = new Map<string, { ratio: number; activate: (active: boolean) => void }>();
-let current: string | undefined;
+const MAX_ACTIVE_SCENES = 2;
+const minVisibleRatio = 0.12;
+let current = new Set<string>();
 
 function updateBudget() {
-  let next = current && (candidates.get(current)?.ratio ?? 0) > 0.19 ? current : undefined;
-  for (const [id, candidate] of candidates) {
-    if (
-      candidate.ratio > 0.19 &&
-      (!next || candidate.ratio > (candidates.get(next)?.ratio ?? 0) + 0.12)
-    )
-      next = id;
-  }
-  if (document.hidden) next = undefined;
-  if (next === current) return;
-  if (current) candidates.get(current)?.activate(false);
+  const visible = document.hidden
+    ? []
+    : [...candidates].filter(([, item]) => item.ratio > minVisibleRatio);
+  visible.sort(([, a], [, b]) => b.ratio - a.ratio);
+  const next = new Set(visible.slice(0, MAX_ACTIVE_SCENES).map(([id]) => id));
+  for (const id of current) if (!next.has(id)) candidates.get(id)?.activate(false);
+  for (const id of next) if (!current.has(id)) candidates.get(id)?.activate(true);
   current = next;
-  if (next) candidates.get(next)?.activate(true);
 }
 
 export function SpatialPreview({
   scene,
   children,
   active,
+  previousLayer,
   onSelect,
   className = "",
 }: {
   scene: Scene;
   children: ReactNode;
   active?: number;
+  previousLayer?: number;
   onSelect?: (index: number) => void;
   className?: string;
 }) {
@@ -72,10 +71,13 @@ export function SpatialPreview({
           updateBudget();
         }
       },
-      { threshold: [0, 0.2, 0.35, 0.55, 0.7, 0.85, 1] },
+      { threshold: [0, minVisibleRatio + 0.001, 0.2, 0.35, 0.55, 0.7, 0.85, 1] },
     );
     const configure = () => {
       observer.disconnect();
+      candidates.delete(id);
+      updateBudget();
+      activate(false);
       if (desktop.matches && !motion.matches && preference !== "performance" && !failed.current) {
         candidates.set(id, {
           ratio: 0,
@@ -84,10 +86,6 @@ export function SpatialPreview({
           },
         });
         observer.observe(element);
-      } else {
-        candidates.delete(id);
-        activate(false);
-        updateBudget();
       }
     };
     configure();
@@ -112,13 +110,19 @@ export function SpatialPreview({
     >
       <div className="spatial-fallback">{children}</div>
       {enabled && (
-        <div className="spatial-canvas" aria-hidden="true" data-cursor="spatial">
+        <div
+          className="spatial-canvas"
+          aria-hidden="true"
+          data-cursor="spatial"
+          data-drag-cursor={scene === "globe" || scene === "architecture" ? "" : undefined}
+        >
           <SceneBoundary onFailure={onFailure}>
             <SpatialCanvas
               key={scene}
               scene={scene}
               rich={tier === "high"}
               active={active ?? 0}
+              previousLayer={previousLayer}
               onSelect={onSelect}
               onReady={onReady}
               onFailure={onFailure}

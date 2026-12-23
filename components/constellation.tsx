@@ -3,9 +3,11 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import {
+  BufferGeometry,
   CanvasTexture,
   Color,
   CylinderGeometry,
+  Float32BufferAttribute,
   MathUtils,
   PlaneGeometry,
   Quaternion,
@@ -14,6 +16,7 @@ import {
   Vector3,
   type DirectionalLight,
   type Group,
+  type Points,
   type MeshBasicMaterial,
   type MeshStandardMaterial,
   type PerspectiveCamera,
@@ -147,8 +150,11 @@ function Badge({
     const easing = reduced ? 1 : 1 - Math.exp(-8.5 * Math.min(delta, 0.05));
     node.position.lerp(target, easing);
     node.scale.setScalar(MathUtils.lerp(node.scale.x, scale, easing));
-    // Always face camera cleanly while orbiting in 3D space
     node.lookAt(camera.position);
+    if (!reduced) {
+      node.rotateX(-motion.current.y * (role === "center" ? 0.18 : 0.11));
+      node.rotateY(motion.current.x * (role === "center" ? 0.23 : 0.14));
+    }
     const finishes = [
       easeColor(rim.current.color, goal, easing),
       body.current && easeColor(body.current.color, finish, easing),
@@ -193,7 +199,9 @@ function Badge({
           metalness={0.76}
           roughness={0.22}
           emissive={tone.gold}
-          emissiveIntensity={role === "center" ? 0.55 : role === "hover" ? 0.42 : role === "related" ? 0.2 : 0.06}
+          emissiveIntensity={
+            role === "center" ? 0.55 : role === "hover" ? 0.42 : role === "related" ? 0.2 : 0.06
+          }
         />
       </mesh>
       <mesh geometry={geometry.logo} position={[0, 0, 0.101]}>
@@ -217,6 +225,7 @@ function Pathway({
   reduced: boolean;
 }) {
   const path = useRef<Group>(null);
+  const pulse = useRef<Group>(null);
   const material = useRef<MeshBasicMaterial>(null);
   const tint = useMemo(() => new Color(color), [color]);
   const { center, length, rotation } = useMemo(() => {
@@ -227,13 +236,19 @@ function Pathway({
       rotation: new Quaternion().setFromUnitVectors(up, direction.normalize()),
     };
   }, [from, to]);
-  useFrame(({ invalidate }, delta) => {
+  useFrame(({ clock, invalidate }, delta) => {
     if (!path.current) return;
     path.current.scale.y = reduced ? 1 : MathUtils.damp(path.current.scale.y, 1, 9, delta);
     const changing =
       material.current &&
       easeColor(material.current.color, tint, reduced ? 1 : 1 - Math.exp(-9 * delta));
     if (path.current.scale.y < 0.998 || changing) invalidate();
+    if (pulse.current && !reduced) {
+      const progress = (clock.elapsedTime * 0.55 + length * 0.17) % 1;
+      pulse.current.position.y = (progress - 0.5) * length;
+      pulse.current.scale.setScalar((bright ? 1.25 : 0.95) * Math.sin(Math.PI * progress));
+      invalidate();
+    }
   });
 
   return (
@@ -247,7 +262,45 @@ function Pathway({
           opacity={bright ? 0.85 : 0.54}
         />
       </mesh>
+      {!reduced && (
+        <group ref={pulse}>
+          <mesh raycast={() => undefined}>
+            <sphereGeometry args={[0.04, 10, 8]} />
+            <meshBasicMaterial color="#ffe2aa" toneMapped={false} />
+          </mesh>
+          <mesh raycast={() => undefined}>
+            <sphereGeometry args={[0.073, 10, 8]} />
+            <meshBasicMaterial color={color} transparent opacity={0.25} depthWrite={false} />
+          </mesh>
+        </group>
+      )}
     </group>
+  );
+}
+
+function Starfield({ color, reduced }: { color: string; reduced: boolean }) {
+  const field = useRef<Points>(null);
+  const geometry = useMemo(() => {
+    const vertices = Array.from({ length: 96 }, (_, index) => {
+      const angle = index * 2.39996;
+      const radius = 0.8 + ((index * 17) % 97) / 26;
+      return [
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius * 0.64,
+        -1.7 - (index % 11) * 0.19,
+      ];
+    }).flat();
+    return new BufferGeometry().setAttribute("position", new Float32BufferAttribute(vertices, 3));
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useFrame(({ clock }) => {
+    if (field.current && !reduced)
+      field.current.rotation.z = Math.sin(clock.elapsedTime * 0.19) * 0.09;
+  });
+  return (
+    <points ref={field} geometry={geometry} raycast={() => undefined}>
+      <pointsMaterial color={color} size={0.029} transparent opacity={0.48} depthWrite={false} />
+    </points>
   );
 }
 
@@ -283,7 +336,6 @@ function Orbits({
   const geometry = useMemo(() => createBadgeGeometry(), []);
   useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
 
-  const orbitPhase = useRef(0);
   const zoomPulse = useRef(0);
   const lastSelected = useRef(selected);
   const related = relatedTechnologies(hovered ?? selected);
@@ -296,9 +348,9 @@ function Orbits({
       positions.set(
         name,
         new Vector3(
-          Math.cos(angle) * 3.45,
-          Math.sin(angle) * 1.45 + tierTilt,
-          Math.sin(angle) * 1.65 - 0.35,
+          Math.cos(angle) * 2.84,
+          Math.sin(angle) * 1.34 + tierTilt,
+          Math.sin(angle) * 1.52 - 0.35,
         ),
       );
     });
@@ -332,10 +384,6 @@ function Orbits({
     if (!rig.current) return;
     const dt = Math.min(delta, 0.05);
     const state = motion.current;
-    // Gentle continuous 3D orbit when idle and motion is enabled
-    if (!reduced && !state.dragging && !hovered) {
-      orbitPhase.current += dt * 0.16;
-    }
     // Zoom pulse toward the newly selected skill icon, then ease to a balanced close view
     zoomPulse.current = Math.max(0, zoomPulse.current - dt * 1.15);
     const focusZoom = Math.sin(zoomPulse.current * Math.PI) * 1.65;
@@ -344,8 +392,8 @@ function Orbits({
     const aspect = size.width / Math.max(size.height, 1);
     const baseDepth = Math.max(8.2, 11.4 / aspect);
     const targetDepth = state.dragging ? baseDepth + 0.55 : baseDepth - 0.65 - focusZoom;
-    const x = state.dragX - (reduced ? 0 : state.y * 0.12);
-    const y = state.dragY + orbitPhase.current * 0.38 + (reduced ? 0 : state.x * 0.16);
+    const x = 0.18 + state.dragX - (reduced ? 0 : state.y * 0.12);
+    const y = state.dragY + (reduced ? 0 : state.x * 0.16);
     const offsetX = reduced ? 0 : state.x * 0.22;
     const offsetY = reduced ? 0 : -state.y * 0.15;
     const move = (value: number, next: number, speed = 8.5) =>
@@ -384,7 +432,8 @@ function Orbits({
       <ambientLight intensity={daylight ? 1.65 : 1.24} />
       <directionalLight ref={warm} intensity={3.15} position={[-3, 4, 5]} />
       <directionalLight ref={cool} intensity={1.23} position={[4, -2, 3]} />
-      <group ref={rig}>
+      <Starfield color={tone.gold} reduced={reduced} />
+      <group ref={rig} rotation={[0.18, 0, 0]}>
         {[0, 1, 2].map((ring) => (
           <mesh
             key={ring}
@@ -393,7 +442,7 @@ function Orbits({
             rotation={[0.19 + ring * 0.17, 0.09, 0.1 - ring * 0.08]}
             raycast={() => undefined}
           >
-            <torusGeometry args={[2.89 + ring * 0.41, ring === 1 ? 0.017 : 0.009, 6, 88]} />
+            <torusGeometry args={[2.53 + ring * 0.29, ring === 1 ? 0.017 : 0.009, 6, 88]} />
             <meshStandardMaterial
               color="#826c54"
               ref={(material) => {

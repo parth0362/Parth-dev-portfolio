@@ -99,6 +99,16 @@ export default async function ProjectPage({ params }: Props) {
               </h1>
               <p className="case-deck">{study.headline}</p>
               <p className="lead">{project.summary}</p>
+              <dl className="project-summary-pairs case-summary-pairs">
+                <div>
+                  <dt className="mono">Problem</dt>
+                  <dd>{project.problem}</dd>
+                </div>
+                <div>
+                  <dt className="mono">What I built</dt>
+                  <dd>{project.built}</dd>
+                </div>
+              </dl>
             </div>
             {project.screenshot && <ProjectVisual project={project} detail />}
           </header>

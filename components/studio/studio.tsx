@@ -14,6 +14,7 @@ import { GraphicsControl, useGraphics } from "@/components/graphics";
 import { SceneBoundary, supportsWebGL } from "@/components/webgl";
 import type { MonitorView } from "./textures";
 import type { CameraView } from "./canvas";
+import type { StudioHover } from "./set";
 
 const Canvas = dynamic(() => import("./canvas"), { ssr: false });
 const monitorLinks: { view: MonitorView; title: string }[] = [
@@ -49,7 +50,13 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
   const [lamp, setLamp] = useState(true);
   const [tower, setTower] = useState(true);
   const [typing, setTyping] = useState(false);
-  const [hint, setHint] = useState("");
+  const [hover, setHover] = useState<{ hint: string; target: StudioHover }>();
+  const hint = hover?.hint;
+  const updateHint = useCallback((message: string, target: StudioHover) => {
+    setHover((previous) =>
+      message ? { hint: message, target } : previous?.target === target ? undefined : previous,
+    );
+  }, []);
   const [command, setCommand] = useState<{ id: number; view: CameraView | "auto" }>({
     id: 0,
     view: "reset",
@@ -252,7 +259,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
   const turn = (view: CameraView | "auto") => {
     clearTimeout(monitorTimer.current);
     endIntro();
-    setHint("");
+    setHover(undefined);
     setCommand((previous) => ({ id: previous.id + 1, view }));
   };
 
@@ -312,11 +319,12 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
                   tower={tower}
                   typing={typing}
                   immersive={immersive}
+                  hovered={hover?.target}
                   onLamp={changeLamp}
                   onTower={changeTower}
                   onTyping={immersive ? launchTerminal : changeTyping}
                   onMonitor={openMonitor}
-                  onHint={setHint}
+                  onHint={updateHint}
                   onReady={ready}
                   onFailure={fail}
                   command={command}
@@ -562,7 +570,7 @@ export function Studio({ previews }: { previews: PreviewProject[] }) {
                 {(exhibit === "stack"
                   ? [
                       ["#stack", "Technology categories"],
-                      ["#lab", "Developer Lab"],
+                      ["#lab", "Live Demos"],
                     ]
                   : [
                       ["#experience", "Professional experience"],

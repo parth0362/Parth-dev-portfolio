@@ -67,12 +67,15 @@ export function BlockInstances({
   items,
   material,
   shadow = true,
+  meshRef,
 }: {
   items: Instance[];
   material: Material;
   shadow?: boolean;
+  meshRef?: React.RefObject<InstancedMesh | null>;
 }) {
-  const ref = useRef<InstancedMesh>(null);
+  const internalRef = useRef<InstancedMesh>(null);
+  const ref = meshRef ?? internalRef;
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -87,7 +90,7 @@ export function BlockInstances({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items]);
+  }, [items, ref]);
   return (
     <instancedMesh
       ref={ref}

@@ -339,7 +339,7 @@ body:has(.atmosphere) .site-header {
   grid-column: 1 / -1;
 }
 .feature-shreeji-furniture {
-  margin-top: clamp(20px, 4vw, 70px);
+  margin-top: 0;
 }
 .tone-clay {
   --project-accent: #e0bdad;
@@ -1002,6 +1002,14 @@ body:has(.atmosphere) .site-header {
 }
 .about-header h2 {
   font-size: inherit;
+}
+@media (width > 900px) {
+  .about-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    max-width: none;
+    align-items: center;
+  }
 }
 .studio-action-list {
   top: auto;
@@ -1714,9 +1722,6 @@ body:has(.atmosphere) .site-header {
   .experience-grid,
   .lab-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .feature-shreeji-furniture {
-    margin-top: 0;
   }
   .case-meta {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);

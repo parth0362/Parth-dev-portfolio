@@ -14,6 +14,8 @@ export const personal = {
   phone: "+91 9510300945",
   telephone: `+${whatsappNumber}`,
   whatsapp: whatsappLink(whatsappInquiry),
+  github: "https://github.com/parth0362",
+  linkedin: "https://www.linkedin.com/in/parth-panchal-542b15310/",
 } as const;
 
 export const experience = [
@@ -57,6 +59,8 @@ export type Project = {
   domain: string;
   tone: string;
   summary: string;
+  problem: string;
+  built: string;
   brief: string;
   focus: string[];
   publicFeatures: string[];
@@ -82,6 +86,10 @@ export const projects: Project[] = [
     },
     summary:
       "A platform that supports creative production, project management and day-to-day operations.",
+    problem:
+      "Creative production spans sales, shoot coordination, editing and delivery, where each handoff changes who needs to act and what information they need.",
+    built:
+      "Frontend interfaces and backend services connecting leads and quotes, shoot management, editor workflows, client file management, project messaging and payment integrations.",
     brief:
       "Creative production spans sales, shoot coordination, editing and delivery. At Revurge, my work on BEIGE AI connects these workflows across frontend interfaces and backend services, from leads and quotes to the files and conversations associated with a project.",
     publicFeatures: [
@@ -114,6 +122,10 @@ export const projects: Project[] = [
     },
     summary:
       "A college management system that supports academic and administrative workflows at an Ayurvedic educational institution.",
+    problem:
+      "Academic teams and administrators need a shared system for coordinating work across department boundaries.",
+    built:
+      "College management software supporting academic and administrative workflows with role-oriented sign-in entry points.",
     brief:
       "Academic teams and administrators need a shared system for coordinating their work. This project brings academic planning and day-to-day administration into a dedicated college management platform.",
     publicFeatures: [
@@ -140,6 +152,10 @@ export const projects: Project[] = [
     },
     summary:
       "Healthcare management software built around the clinical and administrative workflows of Ayurveda clinics and hospitals.",
+    problem:
+      "Clinic staff juggle appointments, care records, therapy schedules and billing, each with its own pace and staff responsibilities.",
+    built:
+      "Software development and product ownership spanning application functionality, workflow improvements and user experience for Ayurvedic clinics and hospitals.",
     brief:
       "Clinic staff juggle appointments, care records, therapy schedules and billing. AyuManager Pro is a product of Shambhavi Technovation, where I combine software development and product ownership to translate user needs and operational requirements into product improvements.",
     publicFeatures: [
@@ -171,6 +187,10 @@ export const projects: Project[] = [
     },
     summary:
       "For my father’s furniture and interior contracting business in Ahmedabad, I built the website, designed bilingual advertising creatives and managed Meta campaigns that generated customer inquiries and contributed revenue.",
+    problem:
+      "The business needed a place for homeowners in Ahmedabad to explore its furniture and interior services and get in touch.",
+    built:
+      "A responsive website with a direct WhatsApp inquiry path, bilingual advertising creatives, and Meta campaigns targeting local homeowners.",
     brief:
       "The business needed a place for homeowners to explore its services and get in touch. I built the site around the work the business does, from individual furniture pieces to complete interiors.",
     publicFeatures: [

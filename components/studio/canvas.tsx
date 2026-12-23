@@ -2,6 +2,8 @@
 
 import { OrbitControls } from "@react-three/drei/core/OrbitControls";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
@@ -19,7 +21,7 @@ import {
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { LightingPreset } from "@/lib/studio";
-import { Workspace } from "./set";
+import { Workspace, type StudioHover } from "./set";
 import type { MonitorView } from "./textures";
 
 const homePosition = new Vector3(-2.9, 6.25, 16.4);
@@ -44,10 +46,10 @@ type Pose = [Vector3, Vector3];
 const arrival: Pose = [new Vector3(-4.5, 7.0, 18.4), new Vector3(0.18, 2.7, 0.51)];
 const storyShots: Pose[] = [
   shots.reset,
-  [new Vector3(-1.97, 6.21, 16.0), new Vector3(0.39, 2.84, 0.52)],
-  [new Vector3(-0.62, 6.13, 15.15), new Vector3(0.4, 2.91, 0.62)],
-  [new Vector3(0.22, 5.93, 14.6), new Vector3(0.31, 3.04, 0.47)],
-  [new Vector3(0.5, 5.9, 14.45), new Vector3(-0.22, 3.1, 0.4)],
+  [new Vector3(-4.35, 6.7, 15.65), new Vector3(-0.26, 2.98, 0.44)],
+  [new Vector3(-1.2, 6.2, 14.7), new Vector3(0.3, 3.08, 0.42)],
+  [new Vector3(2.2, 5.86, 14.5), new Vector3(0.65, 3.09, 0.48)],
+  [new Vector3(3.35, 6.05, 15.0), new Vector3(0.14, 2.89, 0.64)],
 ];
 const cameraPath = new CatmullRomCurve3(storyShots.map(([position]) => position));
 const targetPath = new CatmullRomCurve3(storyShots.map(([, target]) => target));
@@ -73,7 +75,8 @@ function CameraRig({
   onIntroEnd,
   onMode,
   onChapter,
-}: CameraProps) {
+  damping,
+}: CameraProps & { damping: boolean }) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const compact = size.width < 720;
@@ -162,6 +165,13 @@ function CameraRig({
       transition = undefined;
       const from = camera.position.clone();
       const fromTarget = orbit!.target.clone();
+      // Clear the gesture's remaining momentum before the scripted camera takes over.
+      orbit!.enableDamping = false;
+      orbit!.update();
+      camera.position.copy(from);
+      orbit!.target.copy(fromTarget);
+      orbit!.update();
+      orbit!.enableDamping = damping;
       const tween = { mix: 0 };
       const render = () => {
         const [destination, aim] = getPose();
@@ -275,7 +285,7 @@ function CameraRig({
       transition?.kill();
       media.revert();
     };
-  }, [camera, compact, invalidate, onChapter, onIntroEnd, onMode, reducedMotion]);
+  }, [camera, compact, damping, invalidate, onChapter, onIntroEnd, onMode, reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || compact) return;
@@ -347,7 +357,8 @@ function CameraRig({
       makeDefault
       enablePan={false}
       enableZoom={false}
-      enableDamping={false}
+      enableDamping={damping}
+      dampingFactor={0.06}
       rotateSpeed={0.42}
       minAzimuthAngle={-0.58}
       maxAzimuthAngle={0.77}
@@ -370,11 +381,12 @@ export type StudioCanvasProps = CameraProps & {
   tower: boolean;
   typing: boolean;
   immersive: boolean;
+  hovered?: StudioHover;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
   onMonitor: (view: MonitorView) => void;
-  onHint: (hint: string) => void;
+  onHint: (hint: string, target: StudioHover) => void;
   onReady: () => void;
   onFailure: () => void;
 };
@@ -425,6 +437,7 @@ export default function StudioCanvas({
   tower,
   typing,
   immersive,
+  hovered,
   onLamp,
   onTower,
   onTyping,
@@ -434,12 +447,12 @@ export default function StudioCanvas({
   onFailure,
   ...camera
 }: StudioCanvasProps) {
-  const liveLoop = visible && !lite && !performanceMode && !camera.reducedMotion;
+  const cinematic = !lite && !performanceMode && !camera.reducedMotion;
   return (
     <Canvas
       camera={initialCamera}
       dpr={low ? [1, 1.18] : lite ? [1, 1.3] : [1, 1.53]}
-      frameloop={visible ? (liveLoop ? "always" : "demand") : "never"}
+      frameloop={visible ? (cinematic ? "always" : "demand") : "never"}
       shadows={lite ? false : studioShadows}
       gl={{
         alpha: true,
@@ -455,6 +468,7 @@ export default function StudioCanvas({
         {!lite && <StudioReflections />}
         <Workspace
           lite={lite}
+          low={low}
           performanceMode={performanceMode}
           preset={preset}
           reducedMotion={camera.reducedMotion}
@@ -462,13 +476,25 @@ export default function StudioCanvas({
           tower={tower}
           typing={typing}
           immersive={immersive}
+          hovered={hovered}
           onLamp={onLamp}
           onTower={onTower}
           onTyping={onTyping}
           onMonitor={onMonitor}
           onHint={onHint}
         />
-        <CameraRig {...camera} />
+        <CameraRig {...camera} damping={!camera.reducedMotion && !performanceMode} />
+        {cinematic && (
+          <EffectComposer multisampling={0} depthBuffer>
+            <Bloom
+              mipmapBlur
+              luminanceThreshold={1.08}
+              luminanceSmoothing={0.12}
+              intensity={preset === "midnight" || preset === "golden" ? 0.3 : 0.12}
+            />
+            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          </EffectComposer>
+        )}
         <Ready onReady={onReady} onFailure={onFailure} />
       </Suspense>
     </Canvas>

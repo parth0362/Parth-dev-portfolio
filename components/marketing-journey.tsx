@@ -71,17 +71,31 @@ export function MarketingJourney() {
     const node = board.current;
     if (!node) return;
     let frame = 0;
+    const interruptReplay = () => {
+      if (replay.current) {
+        intendedScroll.current = null;
+        stop();
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        !event.defaultPrevented &&
+        ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)
+      )
+        interruptReplay();
+    };
     const queue = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
+        // A wheel gesture can still be settling when the replay button is pressed.
+        if (replay.current) return;
         if (
           intendedScroll.current !== null &&
           Math.abs(window.scrollY - intendedScroll.current) < 64
         )
           return;
         intendedScroll.current = null;
-        if (replay.current) stop();
         const focused = document.activeElement;
         if (reduced || (node.contains(focused) && focused?.matches(":focus-visible"))) return;
         const { top, height } = node.getBoundingClientRect();
@@ -92,10 +106,16 @@ export function MarketingJourney() {
       });
     };
     window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("wheel", interruptReplay, { passive: true });
+    window.addEventListener("touchmove", interruptReplay, { passive: true });
+    window.addEventListener("keydown", onKey);
     window.addEventListener("resize", queue);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
+      window.removeEventListener("wheel", interruptReplay);
+      window.removeEventListener("touchmove", interruptReplay);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", queue);
     };
   }, [choose, last, reduced, stop]);

@@ -203,7 +203,16 @@ export default function DeveloperTerminal({
       [
         "lab",
         {
-          description: "Open Developer Lab",
+          description: "Open Live Demos",
+          run: () => {
+            navigate("/#lab");
+          },
+        },
+      ],
+      [
+        "demos",
+        {
+          description: "Open Live Demos",
           run: () => {
             navigate("/#lab");
           },
@@ -287,6 +296,7 @@ export default function DeveloperTerminal({
       name === "exit" ||
       name === "studio" ||
       name === "lab" ||
+      name === "demos" ||
       name === "creative" ||
       name === "growth" ||
       (name.startsWith("open ") && handler)

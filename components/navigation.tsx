@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Download, Menu, X } from "lucide-react";
 import { QuickNavigation } from "./quick-navigation";
 import { ThemeControl } from "./theme-control";
 import { Monogram } from "./brand";
@@ -11,7 +11,7 @@ const links = [
   { id: "experience", name: "Experience" },
   { id: "architecture", name: "Engineering" },
   { id: "stack", name: "Stack" },
-  { id: "lab", name: "Lab" },
+  { id: "lab", name: "Live Demos" },
   { id: "creative", name: "Creative" },
   { id: "about", name: "About" },
 ];
@@ -103,6 +103,13 @@ export function Navigation({ home = false }: { home?: boolean }) {
           <QuickNavigation />
           <ThemeControl />
           <a
+            className="nav-resume"
+            href="/resume.pdf"
+            download
+          >
+            <Download size={15} aria-hidden="true" /> <span>Download Resume</span>
+          </a>
+          <a
             className="nav-contact"
             href={linkTo("contact")}
             aria-current={active === "contact" ? "location" : undefined}
@@ -150,6 +157,14 @@ export function Navigation({ home = false }: { home?: boolean }) {
             {name}
           </a>
         ))}
+        <a
+          className="mobile-resume-link"
+          href="/resume.pdf"
+          download
+          onClick={() => setOpen(false)}
+        >
+          <Download size={16} aria-hidden="true" /> Download Resume
+        </a>
       </nav>
     </header>
   );

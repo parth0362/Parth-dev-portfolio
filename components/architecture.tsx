@@ -86,6 +86,7 @@ export function Architecture() {
   const selected = step?.layer ?? active;
   const layer = layers[selected];
   const running = trace >= 0 && trace < request.length - 1;
+  const previousLayer = request[trace - 1]?.layer;
 
   useEffect(() => {
     if (!running) return;
@@ -131,7 +132,12 @@ export function Architecture() {
         </header>
         <div className="architecture-workspace">
           <div className="architecture-exhibit">
-            <SpatialPreview scene="architecture" active={selected} onSelect={select}>
+            <SpatialPreview
+              scene="architecture"
+              active={selected}
+              previousLayer={previousLayer}
+              onSelect={select}
+            >
               <div className="architecture-schematic" aria-hidden="true">
                 <div className="schematic-spine" />
                 <div className="schematic-branch" />

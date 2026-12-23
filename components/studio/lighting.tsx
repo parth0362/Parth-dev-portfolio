@@ -12,7 +12,7 @@ import {
   MeshBasicMaterial,
 } from "three";
 import { lightingPresets, type LightingPreset } from "@/lib/studio";
-import type { Kit } from "./set";
+import type { Kit, StudioHover } from "./set";
 
 // Each row is [sRGB light color, intensity] in sunrise, daylight, golden-hour and midnight order.
 const lights = {
@@ -139,6 +139,7 @@ export function StudioLighting({
   reducedMotion,
   tower,
   lamp,
+  hovered,
 }: {
   kit: Kit;
   furniture: RefObject<Group | null>;
@@ -148,6 +149,7 @@ export function StudioLighting({
   reducedMotion: boolean;
   tower: boolean;
   lamp: boolean;
+  hovered?: StudioHover;
 }) {
   const rig = useRef<Group>(null);
   const { gl, scene, invalidate } = useThree();
@@ -180,6 +182,7 @@ export function StudioLighting({
     sky: HemisphereLight;
     key: DirectionalLight;
   } | null>(null);
+  const accent = useRef({ lamp: 0, tower: 0 });
 
   const paint = useCallback(
     (settled: boolean) => {
@@ -200,6 +203,8 @@ export function StudioLighting({
         shade(light.color, (i) => config.values[i].color);
         const fill = lite && config.name === "sky" ? 0.17 : 0;
         light.intensity = active ? mix((i) => config.values[i].intensity) + fill : 0;
+        if (config.name === "lamp") light.intensity += accent.current.lamp;
+        if (config.name === "tower") light.intensity += accent.current.tower;
       }
       shade(sky.groundColor, (i) => environments[i].ground);
       key.shadow.intensity = mix((i) => environments[i].shadow);
@@ -262,9 +267,25 @@ export function StudioLighting({
     invalidate();
   }, [preset, reducedMotion, performanceMode, lite, invalidate, paint]);
 
-  useFrame(() => {
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const previous = accent.current;
+    const lampGlow = hovered === "lamp" ? 1.05 : 0;
+    const towerGlow = hovered === "tower" ? 0.68 + Math.sin(clock.elapsedTime * 5) * 0.18 : 0;
+    const moving =
+      Math.abs(previous.lamp - lampGlow) + Math.abs(previous.tower - towerGlow) > 0.003;
+    if (moving) {
+      previous.lamp = MathUtils.damp(previous.lamp, lampGlow, 9, dt);
+      previous.tower = MathUtils.damp(previous.tower, towerGlow, 9, dt);
+    }
     const motion = blend.current;
-    if (!motion.duration) return;
+    if (!motion.duration) {
+      if (moving) {
+        paint(true);
+        invalidate();
+      }
+      return;
+    }
     const progress = Math.min(1, (performance.now() - motion.start) / motion.duration);
     const eased = MathUtils.smoothstep(progress, 0, 1);
     motion.rendered.forEach((_, index) => {

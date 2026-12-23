@@ -4,19 +4,23 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
+  BackSide,
   BufferGeometry,
   CanvasTexture,
+  CatmullRomCurve3,
+  Color,
   Float32BufferAttribute,
   MathUtils,
   Quaternion,
   SRGBColorSpace,
-  Vector2,
+  TubeGeometry,
   Vector3,
   type Group,
   type Mesh,
   type MeshBasicMaterial,
 } from "three";
 import { useTheme } from "./theme";
+import { useSceneDrag } from "./use-scene-drag";
 
 const RADIUS = 1.92;
 const AHMEDABAD_LAT = 23.0225;
@@ -140,6 +144,122 @@ function createBeaconGlowTexture(rgb: string) {
   return tex;
 }
 
+const arcDestinations = [
+  [51.51, -0.13],
+  [1.35, 103.82],
+  [35.68, 139.69],
+  [-33.92, 18.42],
+  [40.71, -74.01],
+];
+
+function GlobeArcs({ color, dark, glow }: { color: string; dark: boolean; glow: CanvasTexture }) {
+  const pulses = useRef<(Group | null)[]>([]);
+  const arcs = useMemo(
+    () =>
+      arcDestinations.map(([lat, lng]) => {
+        const start = latLngToVec3(AHMEDABAD_LAT, AHMEDABAD_LNG, 1);
+        const end = latLngToVec3(lat, lng, 1);
+        const angle = start.angleTo(end);
+        const vertices = Array.from({ length: 25 }, (_, index) => {
+          const t = index / 24;
+          const normal = start
+            .clone()
+            .multiplyScalar(Math.sin((1 - t) * angle))
+            .addScaledVector(end, Math.sin(t * angle))
+            .normalize();
+          return normal.multiplyScalar(
+            RADIUS + 0.025 + Math.sin(Math.PI * t) * (0.29 + angle * 0.13),
+          );
+        });
+        const curve = new CatmullRomCurve3(vertices);
+        return { curve, tube: new TubeGeometry(curve, 40, 0.011, 6, false) };
+      }),
+    [],
+  );
+  useEffect(() => () => arcs.forEach(({ tube }) => tube.dispose()), [arcs]);
+  useFrame(({ clock }) => {
+    arcs.forEach(({ curve }, index) => {
+      const pulse = pulses.current[index];
+      if (pulse) curve.getPointAt((clock.elapsedTime * 0.32 + index * 0.23) % 1, pulse.position);
+    });
+  });
+
+  return arcs.map(({ tube }, index) => (
+    <group key={index}>
+      <mesh geometry={tube}>
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={dark ? 0.55 : 0.45}
+          depthWrite={false}
+        />
+      </mesh>
+      <group
+        ref={(node) => {
+          pulses.current[index] = node;
+        }}
+      >
+        <mesh>
+          <sphereGeometry args={[0.036, 10, 8]} />
+          <meshBasicMaterial color={dark ? "#fff0d2" : color} />
+        </mesh>
+        <sprite scale={[0.25, 0.25, 1]}>
+          <spriteMaterial
+            map={glow}
+            color={color}
+            transparent
+            depthWrite={false}
+            blending={dark ? AdditiveBlending : undefined}
+          />
+        </sprite>
+      </group>
+    </group>
+  ));
+}
+
+function AtmosphereRim({ dark }: { dark: boolean }) {
+  const uniforms = useMemo(
+    () => ({
+      tint: { value: new Color(dark ? "#9ebed1" : "#698398") },
+      strength: { value: dark ? 0.43 : 0.28 },
+    }),
+    [dark],
+  );
+
+  return (
+    <mesh renderOrder={-1}>
+      <sphereGeometry args={[RADIUS + 0.13, 40, 28]} />
+      <shaderMaterial
+        uniforms={uniforms}
+        side={BackSide}
+        transparent
+        depthWrite={false}
+        vertexShader={`
+          varying vec3 surfaceNormal;
+          varying vec3 viewDirection;
+          void main() {
+            vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+            surfaceNormal = normalize(normalMatrix * normal);
+            viewDirection = -viewPosition.xyz;
+            gl_Position = projectionMatrix * viewPosition;
+          }
+        `}
+        fragmentShader={`
+          varying vec3 surfaceNormal;
+          varying vec3 viewDirection;
+          uniform vec3 tint;
+          uniform float strength;
+          void main() {
+            float facing = abs(dot(normalize(surfaceNormal), normalize(viewDirection)));
+            gl_FragColor = vec4(tint, pow(1.0 - facing, 3.5) * strength);
+            #include <colorspace_fragment>
+          }
+        `}
+      />
+    </mesh>
+  );
+}
+
 export function AboutGlobe() {
   const { resolved } = useTheme();
   const dark = resolved === "dark";
@@ -149,8 +269,8 @@ export function AboutGlobe() {
   const pulse2Ref = useRef<Mesh>(null);
   const pulse2MatRef = useRef<MeshBasicMaterial>(null);
   const orbitRef = useRef<Mesh>(null);
-  const pointer = useRef(new Vector2());
   const { gl } = useThree();
+  const { aim, orbit, pressed } = useSceneDrag(gl.domElement);
 
   const { graticule, equator, dots, markerPos, markerQuat, baseYaw, labelTex, glowTex } =
     useMemo(() => {
@@ -182,34 +302,16 @@ export function AboutGlobe() {
     [graticule, equator, dots, labelTex, glowTex],
   );
 
-  useEffect(() => {
-    const canvas = gl.domElement;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const rect = canvas.getBoundingClientRect();
-      pointer.current.set(
-        MathUtils.clamp(((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2, -1, 1),
-        MathUtils.clamp(((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2, -1, 1),
-      );
-    };
-    const onLeave = () => pointer.current.set(0, 0);
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-    };
-  }, [gl]);
-
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.elapsedTime;
     if (groupRef.current) {
       // Gentle sway keeping Ahmedabad prominently facing forward, plus mouse tilt
-      const targetY = baseYaw + Math.sin(t * 0.35) * 0.28 + pointer.current.x * 0.48;
-      const targetX = 0.24 + pointer.current.y * 0.26;
-      groupRef.current.rotation.y = MathUtils.damp(groupRef.current.rotation.y, targetY, 4.5, dt);
-      groupRef.current.rotation.x = MathUtils.damp(groupRef.current.rotation.x, targetX, 4.5, dt);
+      const targetY = baseYaw + Math.sin(t * 0.35) * 0.28 + orbit.current.x + aim.current.x * 0.28;
+      const targetX = 0.24 + orbit.current.y + aim.current.y * 0.19;
+      const speed = pressed.current ? 13 : 4.5;
+      groupRef.current.rotation.y = MathUtils.damp(groupRef.current.rotation.y, targetY, speed, dt);
+      groupRef.current.rotation.x = MathUtils.damp(groupRef.current.rotation.x, targetX, speed, dt);
     }
     if (orbitRef.current) {
       orbitRef.current.rotation.z = t * 0.22;
@@ -232,6 +334,7 @@ export function AboutGlobe() {
 
   return (
     <group>
+      <AtmosphereRim dark={dark} />
       <group ref={groupRef} rotation={[0.24, baseYaw, 0]}>
         {/* Subtle translucent inner sphere core for depth */}
         <mesh>
@@ -265,6 +368,8 @@ export function AboutGlobe() {
             sizeAttenuation
           />
         </points>
+
+        <GlobeArcs color={gold} dark={dark} glow={glowTex} />
 
         {/* Ahmedabad Marker */}
         <group position={markerPos} quaternion={markerQuat}>

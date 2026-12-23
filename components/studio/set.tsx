@@ -11,6 +11,7 @@ import {
   ExtrudeGeometry,
   Float32BufferAttribute,
   Matrix4,
+  MathUtils,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Quaternion,
@@ -125,6 +126,7 @@ function createMaterials() {
 }
 
 export type Kit = ReturnType<typeof createMaterials>;
+export type StudioHover = MonitorView | "lamp" | "tower" | "keyboard";
 
 type Interactive = {
   preset: LightingPreset;
@@ -132,21 +134,22 @@ type Interactive = {
   tower: boolean;
   typing: boolean;
   immersive: boolean;
+  hovered?: StudioHover;
   onLamp: () => void;
   onTower: () => void;
   onTyping: () => void;
   onMonitor: (view: MonitorView) => void;
-  onHint: (hint: string) => void;
+  onHint: (hint: string, target: StudioHover) => void;
 };
 
-function hit(action: () => void, label: string, hint: (message: string) => void) {
+function hit(action: () => void, label: string, target: StudioHover, hint: Interactive["onHint"]) {
   return {
     onPointerOver(event: ThreeEvent<PointerEvent>) {
       event.stopPropagation();
-      hint(label);
+      if (event.pointerType === "mouse") hint(label, target);
     },
     onPointerOut() {
-      hint("");
+      hint("", target);
     },
     onClick(event: ThreeEvent<MouseEvent>) {
       if (event.delta > 6) return;
@@ -624,6 +627,7 @@ function Monitor({
   view,
   actions,
   animateScreen,
+  animateDetails,
 }: {
   kit: Kit;
   position: Vec;
@@ -633,12 +637,15 @@ function Monitor({
   view: MonitorView;
   actions: Interactive;
   animateScreen: boolean;
+  animateDetails: boolean;
 }) {
   const { materials: m, textures: t } = kit;
   const typing = view === "stack" && actions.typing;
   const resolved = actions.preset === "midnight" || actions.preset === "golden" ? "dark" : "light";
   const invalidate = useThree((state) => state.invalidate);
   const [screen] = useState(createMonitorTexture);
+  const group = useRef<Group>(null);
+  const wash = useRef<MeshBasicMaterial>(null);
   const elapsed = useRef(view === "work" ? 1.2 : view === "stack" ? 3.8 : 0.4);
   const accum = useRef(0);
   useLayoutEffect(() => {
@@ -647,6 +654,15 @@ function Monitor({
   }, [screen, view, typing, resolved, invalidate]);
   useEffect(() => () => screen.dispose(), [screen]);
   useFrame((_, delta) => {
+    if (group.current && wash.current) {
+      const hovered = animateDetails && actions.hovered === view;
+      const depth = position[2] + (hovered ? 0.055 : 0);
+      const opacity = (resolved === "dark" ? 0.16 : 0.05) + (hovered ? 0.09 : 0);
+      const dt = Math.min(delta, 0.05);
+      group.current.position.z = MathUtils.damp(group.current.position.z, depth, 10, dt);
+      wash.current.opacity = MathUtils.damp(wash.current.opacity, opacity, 10, dt);
+      if (Math.abs(group.current.position.z - depth) > 0.001) invalidate();
+    }
     if (!animateScreen) return;
     const clamped = Math.min(delta, 0.1);
     elapsed.current += clamped;
@@ -657,9 +673,10 @@ function Monitor({
   });
   return (
     <group
+      ref={group}
       position={position}
       rotation={[0, rotation, 0]}
-      {...hit(() => actions.onMonitor(view), destinations[view].title, actions.onHint)}
+      {...hit(() => actions.onMonitor(view), destinations[view].title, view, actions.onHint)}
     >
       {/* Soft bias backlight behind monitor */}
       <Glow
@@ -688,6 +705,7 @@ function Monitor({
       <mesh position={[0, 0.015, 0.115]} raycast={() => undefined}>
         <planeGeometry args={[width + 0.18, height + 0.18]} />
         <meshBasicMaterial
+          ref={wash}
           map={t.screenGlow}
           transparent
           opacity={resolved === "dark" ? 0.16 : 0.05}
@@ -726,8 +744,20 @@ function Monitor({
   );
 }
 
-function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
+function Keyboard({
+  kit,
+  actions,
+  animated,
+}: {
+  kit: Kit;
+  actions: Interactive;
+  animated: boolean;
+}) {
   const { materials: m } = kit;
+  const keyboard = useRef<Group>(null);
+  const mesh = useRef<InstancedMesh>(null);
+  const matrix = useRef(new Matrix4());
+  const press = useRef(0);
   const keys = useMemo(() => {
     const items: Instance[] = [];
     for (let row = 0; row < 5; row++) {
@@ -745,8 +775,38 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
     }
     return items;
   }, []);
+  useFrame(({ clock, invalidate }, delta) => {
+    if (!mesh.current || !keyboard.current) return;
+    const typing = animated && actions.typing;
+    const pitch = animated && actions.hovered === "keyboard" ? -0.045 : 0;
+    keyboard.current.rotation.x = MathUtils.damp(
+      keyboard.current.rotation.x,
+      pitch,
+      10,
+      Math.min(delta, 0.05),
+    );
+    if (Math.abs(keyboard.current.rotation.x - pitch) > 0.001) invalidate();
+    if (!typing && press.current === 0) return;
+    const amount = MathUtils.damp(press.current, typing ? 1 : 0, 12, Math.min(delta, 0.05));
+    press.current = amount < 0.002 ? 0 : amount;
+    const time = clock.elapsedTime * 3.4;
+    for (const [
+      index,
+      {
+        position: [x, y, z],
+      },
+    ] of keys.entries()) {
+      const wave = Math.max(0, Math.sin(time - x * 9 - z * 17)) ** 12;
+      mesh.current.getMatrixAt(index, matrix.current);
+      matrix.current.setPosition(x, y - wave * press.current * 0.021, z);
+      mesh.current.setMatrixAt(index, matrix.current);
+    }
+    mesh.current.instanceMatrix.needsUpdate = true;
+    if (typing || press.current) invalidate();
+  });
   return (
     <group
+      ref={keyboard}
       position={[0.55, 2.496, 1.024]}
       rotation={[0, -0.057, 0]}
       {...hit(
@@ -754,6 +814,7 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
         actions.immersive
           ? "Keyboard · open developer terminal"
           : "Keyboard · toggle coding activity",
+        "keyboard",
         actions.onHint,
       )}
     >
@@ -770,7 +831,7 @@ function Keyboard({ kit, actions }: { kit: Kit; actions: Interactive }) {
         radius={0.012}
         shadow={false}
       />
-      <BlockInstances items={keys} material={m.assorted} shadow={false} />
+      <BlockInstances items={keys} material={m.assorted} shadow={false} meshRef={mesh} />
     </group>
   );
 }
@@ -788,6 +849,7 @@ function Lamp({ kit, actions }: { kit: Kit; actions: Interactive }) {
       {...hit(
         actions.onLamp,
         actions.lamp ? "Turn desk lamp off" : "Turn desk lamp on",
+        "lamp",
         actions.onHint,
       )}
     >
@@ -835,14 +897,33 @@ function Lamp({ kit, actions }: { kit: Kit; actions: Interactive }) {
   );
 }
 
-function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
+function Tower({ kit, actions, animated }: { kit: Kit; actions: Interactive; animated: boolean }) {
   const { materials: m, textures: t } = kit;
+  const fans = useRef<(Group | null)[]>([]);
+  const speed = useRef(0);
+  useFrame(({ invalidate }, delta) => {
+    if (!animated) {
+      speed.current = 0;
+      return;
+    }
+    const dt = Math.min(delta, 0.05);
+    speed.current = MathUtils.damp(speed.current, actions.tower ? 9 : 0, 3, dt);
+    if (speed.current < 0.01 && !actions.tower) {
+      speed.current = 0;
+      return;
+    }
+    fans.current.forEach((fan, index) => {
+      if (fan) fan.rotation.z += speed.current * dt * (1 + index * 0.13);
+    });
+    invalidate();
+  });
   return (
     <group
       position={[3.38, 1.02, 0.76]}
       {...hit(
         actions.onTower,
         actions.tower ? "Turn tower lighting off" : "Turn tower lighting on",
+        "tower",
         actions.onHint,
       )}
     >
@@ -861,7 +942,7 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
         material={actions.tower ? m.dimLed : m.dark}
         radius={0.008}
       />
-      {[-0.49, 0, 0.49].map((y) => (
+      {[-0.49, 0, 0.49].map((y, index) => (
         <group key={y} position={[0, y, 0.554]}>
           <mesh material={m.graphite} rotation={fanRotation}>
             <cylinderGeometry args={[0.215, 0.215, 0.035, 24]} />
@@ -872,18 +953,24 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
           <mesh position={[0, 0, 0.032]} material={m.steel}>
             <sphereGeometry args={[0.05, 12, 8]} />
           </mesh>
-          {Array.from({ length: 7 }, (_, i) => (
-            <group key={i} rotation={[0, 0, (i * Math.PI * 2) / 7]}>
-              <Block
-                size={[0.054, 0.117, 0.015]}
-                position={[0.023, 0.101, 0.03]}
-                rotation={[0, 0, -0.3]}
-                material={m.edge}
-                radius={0.012}
-                shadow={false}
-              />
-            </group>
-          ))}
+          <group
+            ref={(fan) => {
+              fans.current[index] = fan;
+            }}
+          >
+            {Array.from({ length: 7 }, (_, i) => (
+              <group key={i} rotation={[0, 0, (i * Math.PI * 2) / 7]}>
+                <Block
+                  size={[0.054, 0.117, 0.015]}
+                  position={[0.023, 0.101, 0.03]}
+                  rotation={[0, 0, -0.3]}
+                  material={m.edge}
+                  radius={0.012}
+                  shadow={false}
+                />
+              </group>
+            ))}
+          </group>
           {actions.tower && (
             <Glow texture={t.glow} size={[0.63, 0.63]} position={[0, 0, 0.055]} opacity={0.43} />
           )}
@@ -901,6 +988,49 @@ function Tower({ kit, actions }: { kit: Kit; actions: Interactive }) {
 }
 
 const fanRotation = new Euler(Math.PI / 2, 0, 0);
+
+function MugSteam({ kit }: { kit: Kit }) {
+  const wisps = useRef<(Group | null)[]>([]);
+  const materials = useRef<(MeshBasicMaterial | null)[]>([]);
+  useFrame(({ clock }) => {
+    wisps.current.forEach((wisp, index) => {
+      const material = materials.current[index];
+      if (!wisp || !material) return;
+      const phase = (clock.elapsedTime * 0.39 + index / 4) % 1;
+      wisp.position.set(
+        Math.sin(phase * 4 + index) * (0.028 + phase * 0.05),
+        0.29 + phase * 0.47,
+        0,
+      );
+      wisp.rotation.z = 0.3 * Math.sin(phase * 4 + index);
+      wisp.scale.setScalar(0.65 + phase * 0.9);
+      material.opacity = Math.sin(Math.PI * phase) * 0.22;
+    });
+  });
+  return Array.from({ length: 4 }, (_, index) => (
+    <group
+      key={index}
+      ref={(node) => {
+        wisps.current[index] = node;
+      }}
+    >
+      <mesh raycast={() => undefined}>
+        <planeGeometry args={[0.14, 0.34]} />
+        <meshBasicMaterial
+          ref={(material) => {
+            materials.current[index] = material;
+          }}
+          map={kit.textures.glow}
+          color="#c6d1dc"
+          transparent
+          opacity={0}
+          depthWrite={false}
+          side={DoubleSide}
+        />
+      </mesh>
+    </group>
+  ));
+}
 
 function chairPanel(width: number, height: number, depth: number, inset = false) {
   const shape = new Shape();
@@ -1133,11 +1263,13 @@ function Desk({
   actions,
   lite,
   animateScreens,
+  animateDetails,
 }: {
   kit: Kit;
   actions: Interactive;
   lite: boolean;
   animateScreens: boolean;
+  animateDetails: boolean;
 }) {
   const { materials: m, textures: t } = kit;
   return (
@@ -1192,6 +1324,7 @@ function Desk({
         width={1.78}
         height={1.5}
         animateScreen={animateScreens}
+        animateDetails={animateDetails}
       />
       <Monitor
         kit={kit}
@@ -1202,6 +1335,7 @@ function Desk({
         width={2.22}
         height={1.68}
         animateScreen={animateScreens}
+        animateDetails={animateDetails}
       />
       <Monitor
         kit={kit}
@@ -1212,6 +1346,7 @@ function Desk({
         width={1.7}
         height={1.42}
         animateScreen={animateScreens}
+        animateDetails={animateDetails}
       />
       <Block
         size={[2.99, 0.025, 0.81]}
@@ -1222,7 +1357,7 @@ function Desk({
       <NearfieldSpeaker kit={kit} position={[-2.3, 2.486, 0.28]} rotation={0.19} />
       <NearfieldSpeaker kit={kit} position={[3.56, 2.486, 0.12]} rotation={-0.16} />
       {!lite && <DeskCables kit={kit} />}
-      <Keyboard kit={kit} actions={actions} />
+      <Keyboard kit={kit} actions={actions} animated={animateDetails} />
       <mesh position={[1.89, 2.546, 1.01]} scale={[0.15, 0.08, 0.219]} material={m.dark} castShadow>
         <sphereGeometry args={[1, 22, 15, 0, Math.PI * 2, 0, Math.PI / 2]} />
       </mesh>
@@ -1247,8 +1382,9 @@ function Desk({
         shadow={false}
       />
       <Lamp kit={kit} actions={actions} />
-      <Tower kit={kit} actions={actions} />
+      <Tower kit={kit} actions={actions} animated={animateDetails} />
       <group position={[2.59, 2.49, 0.97]}>
+        {animateScreens && <MugSteam kit={kit} />}
         <mesh position={[0, 0.15, 0]} material={m.graphite} castShadow>
           <cylinderGeometry args={[0.128, 0.111, 0.3, 20, 1, true]} />
         </mesh>
@@ -1382,13 +1518,20 @@ function StudioDust({
 
 export function Workspace({
   lite,
+  low,
   performanceMode,
   reducedMotion,
   ...actions
-}: Interactive & { lite: boolean; performanceMode: boolean; reducedMotion: boolean }) {
+}: Interactive & {
+  lite: boolean;
+  low: boolean;
+  performanceMode: boolean;
+  reducedMotion: boolean;
+}) {
   const [kit] = useState(createMaterials);
   const furniture = useRef<Group>(null);
   const animateScreens = !reducedMotion && !performanceMode && !lite;
+  const animateDetails = !reducedMotion && !performanceMode && !low;
 
   useEffect(() => {
     return () => {
@@ -1402,7 +1545,13 @@ export function Workspace({
       <group ref={furniture}>
         <Platform kit={kit} />
         <Wall kit={kit} lite={lite} />
-        <Desk kit={kit} actions={actions} lite={lite} animateScreens={animateScreens} />
+        <Desk
+          kit={kit}
+          actions={actions}
+          lite={lite}
+          animateScreens={animateScreens}
+          animateDetails={animateDetails}
+        />
         <Chair kit={kit} />
         {!performanceMode && (
           <StudioDust lite={lite} preset={actions.preset} reducedMotion={reducedMotion} />
@@ -1423,6 +1572,7 @@ export function Workspace({
         reducedMotion={reducedMotion}
         tower={actions.tower}
         lamp={actions.lamp}
+        hovered={animateDetails ? actions.hovered : undefined}
       />
     </>
   );

@@ -116,9 +116,7 @@ test("theme commands, System changes, and the navbar share the selected preferen
   await second.close();
 });
 
-test("theme changes retain interactive state, an active request, and the WhatsApp draft", async ({
-  page,
-}) => {
+test("theme changes retain the request trace, live demos, and WhatsApp draft", async ({ page }) => {
   await noWebGL(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#architecture");
@@ -138,33 +136,24 @@ test("theme changes retain interactive state, an active request, and the WhatsAp
   expect(Math.abs((await page.evaluate(() => scrollY)) - scroll)).toBeLessThan(2);
 
   const lab = page.locator("#lab");
-  const height = lab.getByRole("slider", { name: /Height/ });
-  await height.press("End");
+  const cards = lab.getByRole("article");
+  await cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" }).click();
+  const api = lab.getByRole("region", { name: "Try an API demo" });
+  const action = api.getByRole("button", { name: /Check slots/ });
+  await action.click();
   await choose(page, "light");
-  await expect(height).toHaveValue("1.55");
-  await lab.getByRole("tab", { name: /Request inspector/ }).click();
-  let releaseRequest = () => {};
-  const pending = new Promise<void>((resolve) => {
-    releaseRequest = resolve;
-  });
-  await page.route("**/api/lab/requests?*", async (route) => {
-    await pending;
-    await route.continue();
-  });
-  try {
-    await lab.getByRole("button", { name: "Send request" }).click();
-    await expect(lab.locator(".response-window")).toHaveAttribute("aria-busy", "true");
-    await choose(page, "dark");
-    await expect(lab.locator(".response-window")).toHaveAttribute("aria-busy", "true");
-  } finally {
-    releaseRequest();
-  }
-  await expect(lab.locator(".response-window .json-key").first()).toBeVisible();
-  await expect(lab.locator(".response-window")).toContainText("studio-light");
-  await lab.getByRole("tab", { name: /Review state machine/ }).click();
-  await lab.getByRole("button", { name: "Submit for review" }).click();
-  await choose(page, "light");
-  await expect(lab.locator(".review-state strong")).toHaveText("In review");
+  await expect(action).toHaveAttribute("aria-pressed", "true");
+  await expect(api.locator(".response-window .json-key").first()).toBeVisible();
+  await expect(api.locator(".response-window")).toContainText("09:30 AM");
+
+  await cards
+    .filter({ hasText: "Book an Appointment" })
+    .getByRole("button", { name: "Try it" })
+    .click();
+  const booking = lab.getByRole("region", { name: "Book an Appointment demo" });
+  await booking.getByRole("button", { name: "Confirm appointment" }).click();
+  await choose(page, "dark");
+  await expect(booking.locator(".booking-stage-title")).toHaveText("Confirmed");
 
   const form = page.getByRole("form", { name: "Let’s start a conversation." });
   await form.getByRole("button", { name: "Send Inquiry" }).click();

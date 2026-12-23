@@ -79,6 +79,7 @@
   width: var(--poster-width);
   transform: translateX(calc(var(--poster-offset) * var(--poster-step) + var(--poster-drag, 0px)))
     translateZ(calc(var(--poster-distance) * -64px)) rotateY(calc(var(--poster-offset) * -14deg))
+    rotateX(var(--poster-pitch, 0deg)) rotateY(var(--poster-yaw, 0deg))
     scale(calc(1 - var(--poster-distance) * 0.15));
   z-index: calc(5 - var(--poster-distance));
   transition:
@@ -90,6 +91,15 @@
 }
 .poster-exhibit[data-focused="true"] {
   box-shadow: 0 21px 45px -10px color-mix(in srgb, #110d08 68%, transparent);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-graphics="low"])
+    .poster-stage:not([data-dragging="true"])
+    .poster-exhibit[data-focused="true"]:hover {
+    --poster-pitch: var(--poster-tilt-x, 0deg);
+    --poster-yaw: var(--poster-tilt-y, 0deg);
+    transition-duration: 160ms, 240ms;
+  }
 }
 .poster-exhibit img {
   display: block;

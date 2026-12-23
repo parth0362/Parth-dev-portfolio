@@ -287,6 +287,14 @@ function Signature() {
 function Diploma() {
   const { resolved } = useTheme();
   const daylight = resolved === "light";
+  const cap = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!cap.current) return;
+    const t = clock.elapsedTime;
+    cap.current.position.y = 0.22 + Math.sin(t * 1.45) * 0.09;
+    cap.current.rotation.y = 0.64 + Math.sin(t * 0.8) * 0.21;
+    cap.current.rotation.z = Math.sin(t * 1.15) * 0.055;
+  });
   return (
     <Axis rest={[0.35, -0.4, -0.26]}>
       <Bevel
@@ -295,7 +303,7 @@ function Diploma() {
         position={[0, -0.49, 0]}
       />
       <Bevel size={[2.58, 0.075, 1.77]} color="#d0b9ab" position={[0, -0.335, 0]} radius={0.023} />
-      <group rotation={[0, 0.64, 0]} position={[0.15, 0.22, 0.03]}>
+      <group ref={cap} rotation={[0, 0.64, 0]} position={[0.15, 0.22, 0.03]}>
         <Bevel size={[1.95, 0.19, 1.95]} color="#c7a882" />
         <mesh position={[0, -0.26, 0]}>
           <cylinderGeometry args={[0.71, 0.55, 0.36, 34]} />
@@ -335,6 +343,7 @@ function Lifecycle({ onReady, onFailure }: { onReady: () => void; onFailure: () 
 export default function SpatialCanvas({
   scene,
   active,
+  previousLayer,
   onSelect,
   rich,
   onReady,
@@ -342,6 +351,7 @@ export default function SpatialCanvas({
 }: {
   scene: Scene;
   active: number;
+  previousLayer?: number;
   onSelect?: (index: number) => void;
   rich: boolean;
   onReady: () => void;
@@ -349,10 +359,9 @@ export default function SpatialCanvas({
 }) {
   const { resolved } = useTheme();
   const palette = lighting[resolved];
-  const animated = scene === "architecture" || scene === "contact" || scene === "globe";
   return (
     <Canvas
-      frameloop={animated ? "always" : "demand"}
+      frameloop="always"
       dpr={[1, rich ? 1.48 : 1.15]}
       camera={{
         position:
@@ -367,15 +376,32 @@ export default function SpatialCanvas({
       }}
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
     >
-      <ambientLight color={palette.ambient} intensity={scene === "architecture" ? palette.fill * 1.35 : palette.fill} />
-      <directionalLight color={palette.key} intensity={scene === "architecture" ? 4.2 : 3.6} position={[-3, 4, 5]} />
-      <directionalLight color={palette.rim} intensity={scene === "architecture" ? 3.2 : palette.rimPower} position={[4, -1, 1]} />
-      <pointLight color={palette.bounce} intensity={scene === "architecture" ? 16 : 12} position={[0, 2.3, 2.7]} />
+      <ambientLight
+        color={palette.ambient}
+        intensity={scene === "architecture" ? palette.fill * 1.35 : palette.fill}
+      />
+      <directionalLight
+        color={palette.key}
+        intensity={scene === "architecture" ? 4.2 : 3.6}
+        position={[-3, 4, 5]}
+      />
+      <directionalLight
+        color={palette.rim}
+        intensity={scene === "architecture" ? 3.2 : palette.rimPower}
+        position={[4, -1, 1]}
+      />
+      <pointLight
+        color={palette.bounce}
+        intensity={scene === "architecture" ? 16 : 12}
+        position={[0, 2.3, 2.7]}
+      />
       <Suspense fallback={null}>
         {scene === "contact" && <MetallicReflections />}
         {scene === "contact" && <Signature />}
         {scene === "education" && <Diploma />}
-        {scene === "architecture" && <ArchitectureScene active={active} onSelect={onSelect} />}
+        {scene === "architecture" && (
+          <ArchitectureScene active={active} previousLayer={previousLayer} onSelect={onSelect} />
+        )}
         {scene === "globe" && <AboutGlobe />}
         <Lifecycle onReady={onReady} onFailure={onFailure} />
       </Suspense>

@@ -61,6 +61,11 @@ export function PosterExhibition({
     if (drag.dragging && commit && Math.abs(dx) > 42) select(current + (dx < 0 ? 1 : -1));
   }
 
+  function resetTilt(element: HTMLDivElement) {
+    element.style.removeProperty("--poster-tilt-x");
+    element.style.removeProperty("--poster-tilt-y");
+  }
+
   return (
     <div
       className="poster-exhibition"
@@ -95,11 +100,27 @@ export function PosterExhibition({
         }}
         onPointerMove={(event) => {
           const drag = gesture.current;
-          if (drag?.id !== event.pointerId) return;
+          if (drag?.id !== event.pointerId) {
+            const target =
+              event.target instanceof Element
+                ? event.target.closest('[data-focused="true"]')
+                : null;
+            if (event.pointerType !== "mouse" || target !== posters.current[current] || !target) {
+              resetTilt(event.currentTarget);
+              return;
+            }
+            const rect = target.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width - 0.5;
+            const y = (event.clientY - rect.top) / rect.height - 0.5;
+            event.currentTarget.style.setProperty("--poster-tilt-x", `${y * -14}deg`);
+            event.currentTarget.style.setProperty("--poster-tilt-y", `${x * 17}deg`);
+            return;
+          }
           const dx = event.clientX - drag.x;
           const dy = event.clientY - drag.y;
           if (!drag.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.18) {
             drag.dragging = suppressClick.current = true;
+            resetTilt(event.currentTarget);
             event.currentTarget.dataset.dragging = "true";
             event.currentTarget.setPointerCapture(event.pointerId);
           }
@@ -114,7 +135,8 @@ export function PosterExhibition({
         onLostPointerCapture={(event) => {
           if (event.target === event.currentTarget) release(event, false);
         }}
-        onPointerLeave={() => {
+        onPointerLeave={(event) => {
+          resetTilt(event.currentTarget);
           if (!gesture.current?.dragging) gesture.current = null;
         }}
       >

@@ -10,7 +10,9 @@ import { useTheme } from "./theme";
 import { openStudio, openTerminal } from "./portfolio-tools";
 
 type Tool = "terminal" | "studio" | "lighting";
-type Destination = { label: string } & ({ href: string } | { theme: Theme } | { tool: Tool });
+type Destination = { label: string; keywords?: string } & (
+  { href: string } | { theme: Theme } | { tool: Tool }
+);
 
 const destinations: Destination[] = [
   { label: "Home", href: "/" },
@@ -21,7 +23,7 @@ const destinations: Destination[] = [
   { label: "Professional experience", href: "/#experience" },
   { label: "Engineering approach", href: "/#architecture" },
   { label: "Technology stack", href: "/#stack" },
-  { label: "Developer Lab", href: "/#lab" },
+  { label: "Live Demos", href: "/#lab", keywords: "developer lab" },
   { label: "Creative & digital growth", href: "/#creative" },
   { label: "About", href: "/#about" },
   { label: "Contact", href: "/#contact" },
@@ -42,8 +44,8 @@ export function QuickNavigation() {
   const items = useRef<Array<HTMLElement | null>>([]);
   const { preference, setPreference } = useTheme();
   const [filter, setFilter] = useState("");
-  const matches = destinations.filter(({ label }) =>
-    label.toLowerCase().includes(filter.trim().toLowerCase()),
+  const matches = destinations.filter(({ label, keywords = "" }) =>
+    `${label} ${keywords}`.toLowerCase().includes(filter.trim().toLowerCase()),
   );
 
   function open() {

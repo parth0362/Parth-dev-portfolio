@@ -62,6 +62,39 @@ function visualFrame(stage: Locator) {
   });
 }
 
+test("desktop smooth scroll works over the inline studio and respects reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveClass(/\blenis-active\b/);
+
+  const studio = page.getByRole("dialog", { name: "Developer workspace" });
+  await expect(studio).toBeVisible();
+  expect(await studio.evaluate((element) => element.matches(":modal"))).toBe(false);
+  await studio.locator(".studio-display").hover();
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(120);
+
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await nav.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page).toHaveURL(/#work$/);
+  const work = page.locator("#work");
+  await expect(work.getByRole("heading", { level: 2 })).toBeFocused();
+  await expect
+    .poll(() =>
+      work.evaluate((element) => {
+        const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        return Math.abs(element.getBoundingClientRect().top - offset);
+      }),
+    )
+    .toBeLessThan(3);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(root).not.toHaveClass(/\blenis-active\b/);
+});
+
 async function findTarget(
   page: Page,
   point: (x: number, y: number) => { x: number; y: number },
@@ -425,9 +458,10 @@ test("graphics preference, request trace and browser Back preserve their state",
   await expect(project).toBeFocused();
 });
 
-test("developer lab experiments, command menu, and contact copy", async ({ page, context }) => {
+test("live demos, command menu, and contact copy", async ({ page, context, request }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = browserErrors(page);
   await page.goto("/");
   await page.keyboard.press("Control+k");
@@ -438,60 +472,51 @@ test("developer lab experiments, command menu, and contact copy", async ({ page,
   await expect(page).toHaveURL(/#lab$/);
   await expect(quick).toBeHidden();
   const lab = page.locator("#lab");
-  const terrain = lab.locator(".terrain-stage");
-  await expect(terrain).toHaveAttribute("data-renderer", "live", { timeout: 25000 });
-  await expect(terrain.locator("canvas")).toBeVisible();
-  const before = await visualFrame(terrain);
-  const height = lab.getByRole("slider", { name: /Height/ });
-  await height.evaluate((slider) => slider.focus({ preventScroll: true }));
-  await page.keyboard.press("End");
-  await expect(height).toHaveValue("1.55");
-  await expect
-    .poll(async () => frameDifference(page, before, await visualFrame(terrain)), {
-      timeout: 20_000,
-    })
-    .toBeGreaterThan(1);
+  const cards = lab.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  await expect(lab.getByRole("tablist")).toHaveCount(0);
+  await expect(lab.getByRole("heading", { name: "Terrain study" })).toHaveCount(0);
 
-  const inspector = lab.getByRole("tab", { name: /Request inspector/ });
-  await inspector.click();
-  for (const [sample, status, expected] of [
-    ["Matching ID", 200, "studio-light"],
-    ["Missing ID", 404, "not_found"],
-    ["Invalid ID", 422, "invalid_id"],
+  await cards.filter({ hasText: "Try an API" }).getByRole("button", { name: "Try it" }).click();
+  const api = lab.getByRole("region", { name: "Try an API demo" });
+  await api.getByRole("button", { name: /Create booking/ }).click();
+  await expect(api.locator(".response-window")).toContainText("HTTP 201");
+  await expect(api.locator(".response-window")).toContainText("APT-408");
+  await api.getByRole("button", { name: "Close demo" }).click();
+
+  for (const [id, status, expected] of [
+    ["studio-light", 200, "studio-light"],
+    ["missing-record", 404, "not_found"],
+    ["invalid id", 422, "invalid_id"],
   ] as const) {
-    await lab.getByRole("button", { name: sample }).click();
-    const request = page.waitForResponse((response) =>
-      response.url().includes("/api/lab/requests?"),
-    );
-    await lab.getByRole("button", { name: "Send request" }).click();
-    expect((await request).status()).toBe(status);
-    await expect(lab.locator(".response-window")).toContainText(expected);
+    const response = await request.get("/api/lab/requests", { params: { id } });
+    expect(response.status()).toBe(status);
+    expect(await response.text()).toContain(expected);
   }
 
-  await inspector.press("ArrowRight");
-  await expect(lab.getByRole("tab", { name: /Review state machine/ })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await cards
+    .filter({ hasText: "Book an Appointment" })
+    .getByRole("button", { name: "Try it" })
+    .click();
+  const booking = lab.getByRole("region", { name: "Book an Appointment demo" });
   for (const action of [
-    "Submit for review",
-    "Request changes",
-    "Submit revision",
-    "Approve",
-    "Deliver",
+    "Confirm appointment",
+    "Start consultation",
+    "Move to billing",
+    "Mark as done",
   ]) {
-    await lab.getByRole("button", { name: action, exact: true }).click();
+    await booking.getByRole("button", { name: action, exact: true }).click();
   }
-  await expect(lab.locator(".review-state strong")).toHaveText("Delivered");
-  await lab.getByRole("button", { name: "Reset workflow" }).click();
-  await expect(lab.locator(".review-state")).toContainText("Draft");
+  await expect(booking.locator(".booking-stage-title")).toHaveText("Done");
+  await booking.getByRole("button", { name: "Reset flow" }).click();
+  await expect(booking.locator(".booking-stage-title")).toHaveText("Requested");
 
   await page.getByRole("button", { name: "Copy email" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "parthpanchal.tech@gmail.com",
   );
-  expect(errors.filter((error) => !error.includes("/api/lab/requests?"))).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test("mobile touch layout, reduced motion and keyboard menu", async ({ browser }) => {

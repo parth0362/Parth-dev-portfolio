@@ -19,7 +19,7 @@ import { SpatialPreview } from "@/components/spatial-preview";
 import { GalleryLink } from "@/components/project-navigation";
 import { GalleryRestore } from "@/components/gallery-restore";
 import { Navigation } from "@/components/navigation";
-import { Monogram } from "@/components/brand";
+import { GitHubIcon, LinkedInIcon, Monogram } from "@/components/brand";
 import { ProjectVisual } from "@/components/project-visual";
 import { Reveals } from "@/components/reveals";
 import { ProjectTilt } from "@/components/project-tilt";
@@ -155,6 +155,16 @@ export default function Home() {
                     )}
                   </p>
                   <p>{project.summary}</p>
+                  <dl className="project-summary-pairs">
+                    <div>
+                      <dt className="mono">Problem</dt>
+                      <dd>{project.problem}</dd>
+                    </div>
+                    <div>
+                      <dt className="mono">What I built</dt>
+                      <dd>{project.built}</dd>
+                    </div>
+                  </dl>
                   <div className="project-feature-actions">
                     <GalleryLink
                       href={`/projects/${project.slug}`}
@@ -387,6 +397,30 @@ export default function Home() {
                   <Phone size={17} aria-hidden="true" /> {personal.phone}
                 </a>
               </div>
+              <div className="contact-socials" aria-label="Social profiles">
+                <a
+                  className="social-icon-link"
+                  href={personal.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub (opens in a new tab)"
+                >
+                  <GitHubIcon />
+                  <span>GitHub</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+                <a
+                  className="social-icon-link"
+                  href={personal.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn (opens in a new tab)"
+                >
+                  <LinkedInIcon />
+                  <span>LinkedIn</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </div>
               <p className="contact-place mono">
                 <MapPin size={16} aria-hidden="true" /> {personal.location}
               </p>
@@ -418,12 +452,32 @@ export default function Home() {
             <a href="#work">Projects</a>
             <a href="#experience">Experience</a>
             <a href="#architecture">Engineering</a>
-            <a href="#lab">Developer Lab</a>
+            <a href="#lab">Live Demos</a>
             <a href="#creative">Creative</a>
             <a href="#education">Education</a>
             <a href={`mailto:${personal.email}`}>Email</a>
             <a href={personal.whatsapp} target="_blank" rel="noopener noreferrer">
               WhatsApp
+            </a>
+            <a
+              className="footer-social-link"
+              href={personal.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub (opens in a new tab)"
+            >
+              <GitHubIcon width={15} height={15} />
+              <span>GitHub</span>
+            </a>
+            <a
+              className="footer-social-link"
+              href={personal.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn (opens in a new tab)"
+            >
+              <LinkedInIcon width={15} height={15} />
+              <span>LinkedIn</span>
             </a>
           </nav>
         </div>

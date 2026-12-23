@@ -128,12 +128,11 @@ test("the WebGL scene pans, rotates without selecting and resets to its resting 
   const label = stage.locator(".technology-node-label");
   const canvasBox = (await canvas.boundingBox())!;
   const node = { x: 0, y: 0 };
+  // The tighter orbit places the right-hand badge higher and further inside the canvas.
   for (const [horizontal, vertical] of [
-    [0.87, 0.45],
-    [0.83, 0.45],
-    [0.9, 0.46],
-    [0.87, 0.49],
-    [0.82, 0.5],
+    [0.835, 0.365],
+    [0.81, 0.36],
+    [0.86, 0.37],
   ]) {
     node.x = canvasBox.x + canvasBox.width * horizontal;
     node.y = canvasBox.y + canvasBox.height * vertical;

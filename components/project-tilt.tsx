@@ -1,96 +1,97 @@
 "use client";
 
 import { useEffect } from "react";
+import { useGraphics } from "./graphics";
+
+const motionQuery =
+  "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+
+function trackTilt(card: HTMLElement) {
+  const art = card.querySelector<HTMLElement>(".project-feature-art");
+  const surface = art?.querySelector<HTMLElement>(".art-surface") ?? card;
+  const target = art ?? card;
+  let frame = 0;
+  let x = 0;
+  let y = 0;
+  let nextX = 0;
+  let nextY = 0;
+
+  function animate() {
+    x += (nextX - x) * 0.2;
+    y += (nextY - y) * 0.2;
+    const moving = Math.abs(nextX - x) + Math.abs(nextY - y) > 0.002;
+    if (!moving) {
+      x = nextX;
+      y = nextY;
+    }
+    target.style.setProperty("--tilt-x", `${-y * 4}deg`);
+    target.style.setProperty("--tilt-y", `${x * 4.8}deg`);
+    target.style.setProperty("--parallax-x", `${x * 16}px`);
+    target.style.setProperty("--parallax-y", `${y * 13}px`);
+    frame = moving ? requestAnimationFrame(animate) : 0;
+  }
+
+  function leave() {
+    nextX = nextY = 0;
+    delete target.dataset.tiltActive;
+    if (!frame) frame = requestAnimationFrame(animate);
+  }
+
+  function move(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    // The case-study link covers the art, so measure it while listening on the card.
+    const rect = surface.getBoundingClientRect();
+    const nx = (event.clientX - rect.left) / Math.max(rect.width, 1);
+    const ny = (event.clientY - rect.top) / Math.max(rect.height, 1);
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) {
+      if (target.dataset.tiltActive) leave();
+      return;
+    }
+    nextX = nx * 2 - 1;
+    nextY = ny * 2 - 1;
+    target.dataset.tiltActive = "true";
+    target.style.setProperty("--glare-x", `${nx * 100}%`);
+    target.style.setProperty("--glare-y", `${ny * 100}%`);
+    if (!frame) frame = requestAnimationFrame(animate);
+  }
+
+  card.addEventListener("pointermove", move, { passive: true });
+  card.addEventListener("pointerleave", leave);
+  return () => {
+    cancelAnimationFrame(frame);
+    card.removeEventListener("pointermove", move);
+    card.removeEventListener("pointerleave", leave);
+    delete target.dataset.tiltActive;
+    for (const property of [
+      "--tilt-x",
+      "--tilt-y",
+      "--parallax-x",
+      "--parallax-y",
+      "--glare-x",
+      "--glare-y",
+    ]) {
+      target.style.removeProperty(property);
+    }
+  };
+}
 
 export function ProjectTilt() {
+  const { preference } = useGraphics();
   useEffect(() => {
-    const media = window.matchMedia(
-      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
-    );
-    if (!media.matches) return;
-
-    const cards = Array.from(document.querySelectorAll<HTMLElement>(".project-feature"));
-    if (!cards.length) return;
-
-    const cleanups = cards.map((card) => {
-      let raf = 0;
-      let targetX = 0;
-      let targetY = 0;
-      let currentX = 0;
-      let currentY = 0;
-      let glareX = 50;
-      let glareY = 50;
-      let active = false;
-
-      const tick = () => {
-        raf = 0;
-        currentX += (targetX - currentX) * 0.14;
-        currentY += (targetY - currentY) * 0.14;
-
-        card.style.setProperty("--tilt-x", `${(-currentY * 3.1).toFixed(3)}deg`);
-        card.style.setProperty("--tilt-y", `${(currentX * 3.4).toFixed(3)}deg`);
-        card.style.setProperty("--parallax-x", `${(-currentX * 11).toFixed(2)}px`);
-        card.style.setProperty("--parallax-y", `${(-currentY * 9).toFixed(2)}px`);
-        card.style.setProperty("--glare-x", `${glareX.toFixed(1)}%`);
-        card.style.setProperty("--glare-y", `${glareY.toFixed(1)}%`);
-        card.style.setProperty("--tilt-active", active ? "1" : "0");
-
-        if (
-          active ||
-          Math.abs(targetX - currentX) > 0.002 ||
-          Math.abs(targetY - currentY) > 0.002
-        ) {
-          raf = requestAnimationFrame(tick);
-        }
-      };
-
-      const schedule = () => {
-        if (!raf) raf = requestAnimationFrame(tick);
-      };
-
-      const onMove = (event: PointerEvent) => {
-        if (event.pointerType !== "mouse") return;
-        const rect = card.getBoundingClientRect();
-        const nx = (event.clientX - rect.left) / Math.max(1, rect.width);
-        const ny = (event.clientY - rect.top) / Math.max(1, rect.height);
-        targetX = Math.max(-1, Math.min(1, nx * 2 - 1));
-        targetY = Math.max(-1, Math.min(1, ny * 2 - 1));
-        glareX = nx * 100;
-        glareY = ny * 100;
-        active = true;
-        schedule();
-      };
-
-      const onLeave = () => {
-        targetX = 0;
-        targetY = 0;
-        active = false;
-        schedule();
-      };
-
-      card.addEventListener("pointermove", onMove, { passive: true });
-      card.addEventListener("pointerleave", onLeave);
-
-      return () => {
-        if (raf) cancelAnimationFrame(raf);
-        card.removeEventListener("pointermove", onMove);
-        card.removeEventListener("pointerleave", onLeave);
-        [
-          "--tilt-x",
-          "--tilt-y",
-          "--parallax-x",
-          "--parallax-y",
-          "--glare-x",
-          "--glare-y",
-          "--tilt-active",
-        ].forEach((prop) => card.style.removeProperty(prop));
-      };
-    });
-
+    if (preference === "performance") return;
+    const media = matchMedia(motionQuery);
+    let cleanups: (() => void)[] = [];
+    function configure() {
+      cleanups.forEach((cleanup) => cleanup());
+      const cards = document.querySelectorAll<HTMLElement>(".project-feature, .experience-role");
+      cleanups = media.matches ? Array.from(cards, trackTilt) : [];
+    }
+    configure();
+    media.addEventListener("change", configure);
     return () => {
-      cleanups.forEach((fn) => fn());
+      media.removeEventListener("change", configure);
+      cleanups.forEach((cleanup) => cleanup());
     };
-  }, []);
-
+  }, [preference]);
   return null;
 }

@@ -3,264 +3,102 @@
 import dynamic from "next/dynamic";
 import {
   Activity,
-  ArrowDownRight,
   ArrowRight,
   Braces,
+  CalendarCheck,
   Check,
-  GitPullRequest,
+  Database,
+  Globe,
   RotateCcw,
-  Send,
-  Waves,
+  Server,
+  Terminal,
+  X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SceneBoundary, supportsWebGL } from "../webgl";
 import { openTerminal } from "../portfolio-tools";
 import { useGraphics } from "../graphics";
-import { heightField, terrainDefaults } from "./height-field";
+import type { ApiStage } from "./api-packet-scene";
 
-const Terrain = dynamic(() => import("./terrain"), { ssr: false });
+const ApiPacketScene = dynamic(() => import("./api-packet-scene"), { ssr: false });
+const packetLegDuration = 720;
 
-const exhibits = [
+type DemoKey = "api" | "booking" | null;
+
+const apiActions = [
   {
-    name: "Terrain study",
-    technology: "Procedural geometry",
-    icon: Waves,
-    description:
-      "Shape a live surface with two parameters. A height function recalculates the mesh, lighting and contour lines as you work.",
+    id: "patients",
+    label: "Get patients",
+    method: "GET",
+    endpoint: "/api/demo/patients",
+    status: 200,
+    color: "#7ee0ce",
+    response: {
+      ok: true,
+      sample: true,
+      count: 2,
+      patients: [
+        { id: "PT-101", name: "Aarav Shah", visit: "Follow-up", status: "Active" },
+        { id: "PT-102", name: "Meera Nair", visit: "General Checkup", status: "Scheduled" },
+      ],
+    },
   },
   {
-    name: "Request inspector",
-    technology: "HTTP & JSON",
-    icon: Braces,
-    description:
-      "Send a real GET request to this portfolio’s demo endpoint. All records are synthetic.",
-  },
-  {
-    name: "Review state machine",
-    technology: "Workflow logic",
-    icon: GitPullRequest,
-    description:
-      "Send a draft into review, request changes, or approve it. The available actions change with the state of the asset.",
-  },
-];
-
-export function DeveloperLab() {
-  const [active, setActive] = useState(0);
-  const id = useId();
-  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const exhibit = exhibits[active];
-  const navigate = (event: KeyboardEvent, index: number) => {
-    const next =
-      event.key === "ArrowDown" || event.key === "ArrowRight"
-        ? (index + 1) % exhibits.length
-        : event.key === "ArrowUp" || event.key === "ArrowLeft"
-          ? (index + exhibits.length - 1) % exhibits.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? exhibits.length - 1
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    setActive(next);
-    tabs.current[next]?.focus();
-  };
-
-  return (
-    <section className="developer-lab" id="lab" data-light="lab" aria-labelledby="lab-title">
-      <div className="shell-wide">
-        <header className="lab-heading" data-reveal>
-          <div>
-            <p className="eyebrow">Interactive experiments</p>
-            <h2 id="lab-title">
-              Developer <em>Lab.</em>
-            </h2>
-          </div>
-          <p>
-            Three working experiments built for this portfolio, from procedural graphics to
-            application logic.
-          </p>
-          <button
-            className="button button-outline lab-terminal"
-            type="button"
-            onClick={(event) => openTerminal(event.currentTarget)}
-          >
-            Open Developer Terminal
-          </button>
-        </header>
-        <div className="lab-layout">
-          <div
-            className="lab-index"
-            role="tablist"
-            aria-label="Lab experiments"
-            aria-orientation="vertical"
-          >
-            {exhibits.map(({ name, technology, icon: Icon }, index) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`${id}-tab-${index}`}
-                ref={(node) => {
-                  tabs.current[index] = node;
-                }}
-                aria-controls={`${id}-panel`}
-                aria-selected={active === index}
-                tabIndex={active === index ? 0 : -1}
-                onClick={() => setActive(index)}
-                onKeyDown={(event) => navigate(event, index)}
-              >
-                <Icon size={21} />
-                <span>
-                  <strong>{name}</strong>
-                  <small>{technology}</small>
-                </span>
-                <ArrowDownRight size={17} />
-              </button>
-            ))}
-          </div>
-          <div
-            className="lab-exhibit"
-            id={`${id}-panel`}
-            role="tabpanel"
-            tabIndex={0}
-            aria-labelledby={`${id}-tab-${active}`}
-          >
-            <div className="lab-exhibit-intro" key={exhibit.name}>
-              <h3>{exhibit.name}</h3>
-              <p>{exhibit.description}</p>
-            </div>
-            {active === 0 && <TerrainExperiment />}
-            {active === 1 && <RequestExperiment />}
-            {active === 2 && <ReviewExperiment />}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TerrainExperiment() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { tier } = useGraphics();
-  const [strength, setStrength] = useState<number>(terrainDefaults.height);
-  const [frequency, setFrequency] = useState<number>(terrainDefaults.frequency);
-  const [wireframe, setWireframe] = useState(false);
-  const [capability, setCapability] = useState<"pending" | "live" | "fallback">("pending");
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    let intersecting = false;
-    const sync = () => setVisible(intersecting && !document.hidden);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        intersecting = entry.isIntersecting;
-        sync();
-        if (intersecting)
-          setCapability((current) =>
-            current === "pending" ? (supportsWebGL() ? "live" : "fallback") : current,
-          );
+    id: "book",
+    label: "Create booking",
+    method: "POST",
+    endpoint: "/api/demo/appointments",
+    status: 201,
+    color: "#f0c482",
+    response: {
+      ok: true,
+      sample: true,
+      appointment: {
+        id: "APT-408",
+        patient: "Maya Patel",
+        slot: "10:30 AM",
+        state: "Requested",
       },
-      { rootMargin: "65px" },
-    );
-    const unavailable = (event: Event) => {
-      event.preventDefault();
-      setCapability("fallback");
-    };
-    node.addEventListener("webglcontextlost", unavailable, true);
-    document.addEventListener("visibilitychange", sync);
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-      node.removeEventListener("webglcontextlost", unavailable, true);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
-  const path = Array.from({ length: 61 }, (_, i) => {
-    const x = i * 7;
-    const y = 80 - heightField((i / 60 - 0.5) * 6.7, 0, frequency) * strength * 52;
-    return `${i ? "L" : "M"}${x} ${y.toFixed(1)}`;
-  }).join("");
-  return (
-    <>
-      <div className="terrain-stage" ref={ref} data-renderer={capability}>
-        {capability === "live" && (
-          <SceneBoundary onFailure={() => setCapability("fallback")}>
-            <Terrain
-              strength={strength}
-              frequency={frequency}
-              visible={visible}
-              wireframe={wireframe}
-              lite={tier === "low"}
-            />
-          </SceneBoundary>
-        )}
-        {capability !== "live" && (
-          <div className="terrain-alternative">
-            <svg viewBox="0 0 420 164" aria-hidden="true">
-              <path d={path} stroke="currentColor" fill="none" strokeWidth="2" />
-            </svg>
-            <span>
-              {capability === "fallback" ? "2D height profile" : "Procedural height profile"}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="terrain-controls">
-        <label>
-          <span>
-            Height <output>{strength.toFixed(2)}</output>
-          </span>
-          <input
-            type="range"
-            aria-label="Height"
-            min=".08"
-            max="1.55"
-            step=".01"
-            value={strength}
-            onChange={(e) => setStrength(Number(e.target.value))}
-          />
-        </label>
-        <label>
-          <span>
-            Frequency <output>{frequency.toFixed(2)}</output>
-          </span>
-          <input
-            type="range"
-            aria-label="Frequency"
-            min=".75"
-            max="3.85"
-            step=".05"
-            value={frequency}
-            onChange={(e) => setFrequency(Number(e.target.value))}
-          />
-        </label>
-        {capability === "live" && (
-          <button
-            type="button"
-            className="lab-reset"
-            aria-pressed={wireframe}
-            onClick={() => setWireframe(!wireframe)}
-          >
-            Wireframe
-          </button>
-        )}
-        <button
-          type="button"
-          className="lab-reset"
-          onClick={() => {
-            setStrength(terrainDefaults.height);
-            setFrequency(terrainDefaults.frequency);
-            setWireframe(false);
-          }}
-        >
-          <RotateCcw size={15} /> Reset terrain
-        </button>
-      </div>
-    </>
-  );
-}
+    },
+  },
+  {
+    id: "slots",
+    label: "Check slots",
+    method: "GET",
+    endpoint: "/api/demo/slots",
+    status: 200,
+    color: "#9bd2f2",
+    response: {
+      ok: true,
+      sample: true,
+      available: ["09:30 AM", "10:30 AM", "11:15 AM", "04:00 PM"],
+    },
+  },
+  {
+    id: "cancel",
+    label: "Cancel visit",
+    method: "DELETE",
+    endpoint: "/api/demo/appointments/104",
+    status: 200,
+    color: "#e99e9e",
+    response: {
+      ok: true,
+      sample: true,
+      id: "APT-104",
+      state: "Cancelled",
+      refundEligible: true,
+    },
+  },
+] as const;
+
+const stageLabels: Record<ApiStage, string> = {
+  idle: "Choose an action to send a sample request.",
+  "to-server": "Browser → Server · Sending request…",
+  "to-db": "Server → Database · Querying sample store…",
+  "from-db": "Database → Server · Returning records…",
+  "to-browser": "Server → Browser · Delivering JSON…",
+  done: "Complete · Sample JSON response received.",
+};
 
 function JsonPreview({ value }: { value: unknown }) {
   const json = JSON.stringify(value, null, 2) ?? "null";
@@ -269,12 +107,12 @@ function JsonPreview({ value }: { value: unknown }) {
   let offset = 0;
   for (const match of json.matchAll(token)) {
     const position = match.index;
-    const [, string, colon, number] = match;
+    const [, str, colon, num] = match;
     parts.push(json.slice(offset, position));
-    const kind = colon ? "key" : string ? "string" : number ? "number" : "literal";
+    const kind = colon ? "key" : str ? "string" : num ? "number" : "literal";
     parts.push(
       <span className={`json-${kind}`} key={position}>
-        {string ?? match[0]}
+        {str ?? match[0]}
       </span>,
     );
     if (colon) parts.push(colon);
@@ -284,93 +122,305 @@ function JsonPreview({ value }: { value: unknown }) {
   return <>{parts}</>;
 }
 
-function RequestExperiment() {
-  const [id, setId] = useState("studio-light");
-  const [result, setResult] = useState<{ status: number; body: unknown; duration: number } | null>(
-    null,
-  );
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const inflight = useRef<AbortController | null>(null);
-  useEffect(() => () => inflight.current?.abort(), []);
+const bookingStages = [
+  {
+    key: "Requested",
+    title: "Requested",
+    summary: "Patient submitted a visit request online.",
+    cta: "Confirm appointment",
+    note: "Awaiting reception confirmation.",
+  },
+  {
+    key: "Confirmed",
+    title: "Confirmed",
+    summary: "Slot locked and confirmation sent to patient.",
+    cta: "Start consultation",
+    note: "Token #A-14 assigned · Dr. R. Mehta",
+  },
+  {
+    key: "Consultation",
+    title: "Consultation",
+    summary: "Doctor is reviewing symptoms and notes.",
+    cta: "Move to billing",
+    note: "In Room 03 · General Checkup",
+  },
+  {
+    key: "Billing",
+    title: "Billing",
+    summary: "Invoice generated for consultation & care.",
+    cta: "Mark as done",
+    note: "Sample invoice · ₹650 (demo only)",
+  },
+  {
+    key: "Done",
+    title: "Done",
+    summary: "Visit completed and summary recorded.",
+    cta: null,
+    note: "Appointment closed · Ready to reset",
+  },
+] as const;
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    inflight.current?.abort();
-    const controller = new AbortController();
-    inflight.current = controller;
-    setPending(true);
-    setError("");
-    setResult(null);
-    const start = performance.now();
-    try {
-      const query = new URLSearchParams({ id });
-      const response = await fetch(`/api/lab/requests?${query}`, { signal: controller.signal });
-      const body: unknown = await response.json();
-      if (!controller.signal.aborted)
-        setResult({
-          status: response.status,
-          body,
-          duration: Math.round(performance.now() - start),
-        });
-    } catch {
-      if (!controller.signal.aborted)
-        setError("The demo endpoint could not be reached. Try again.");
-    } finally {
-      if (!controller.signal.aborted) setPending(false);
-    }
+export function DeveloperLab() {
+  const [openDemo, setOpenDemo] = useState<DemoKey>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  function launch(demo: Exclude<DemoKey, null>) {
+    setOpenDemo(demo);
+    requestAnimationFrame(() => {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panelRef.current?.scrollIntoView({
+        behavior: reduced ? "instant" : "smooth",
+        block: "nearest",
+      });
+    });
   }
+
   return (
-    <div className="request-demo">
-      <form onSubmit={send}>
-        <p className="request-endpoint">
-          <code>/api/lab/requests</code>
-        </p>
-        <label htmlFor="lab-resource">Resource ID</label>
-        <div className="request-bar">
-          <span>GET</span>
-          <input
-            id="lab-resource"
-            value={id}
-            maxLength={60}
-            onChange={(event) => setId(event.target.value)}
-            spellCheck={false}
-          />
-          <button type="submit" disabled={pending}>
-            <Send size={16} /> {pending ? "Sending…" : "Send request"}
+    <section
+      className="developer-lab live-demos"
+      id="lab"
+      data-light="lab"
+      aria-labelledby="lab-title"
+    >
+      <div className="shell-wide">
+        <header className="lab-heading" data-reveal>
+          <div>
+            <p className="eyebrow">Interactive demos</p>
+            <h2 id="lab-title">
+              Live <em>Demos.</em>
+            </h2>
+          </div>
+          <p>
+            Explore two simplified interactive flows built with sample data, or launch the terminal.
+          </p>
+          <button
+            className="button button-outline lab-terminal"
+            type="button"
+            onClick={(event) => openTerminal(event.currentTarget)}
+          >
+            <Terminal size={16} aria-hidden="true" /> Open Developer Terminal
           </button>
-        </div>
-        <div className="request-presets" role="group" aria-label="Demo inputs">
-          {[
-            ["studio-light", "Matching ID"],
-            ["unlisted", "Missing ID"],
-            ["Studio light", "Invalid ID"],
-          ].map(([value, title]) => (
+        </header>
+
+        <div className="demos-cards" data-reveal>
+          <article className="demo-card" data-active={openDemo === "api"}>
+            <div className="demo-card-icon">
+              <Braces size={26} aria-hidden="true" />
+            </div>
+            <h3>Try an API</h3>
+            <p>
+              Pick an action and watch an animated 3D packet travel from browser to server to
+              database.
+            </p>
             <button
               type="button"
-              key={value}
-              aria-pressed={id === value}
-              onClick={() => setId(value)}
+              className={`button ${openDemo === "api" ? "button-primary" : "button-outline"}`}
+              aria-expanded={openDemo === "api"}
+              onClick={() => launch("api")}
             >
-              {title}
+              Try it <ArrowRight size={17} aria-hidden="true" />
             </button>
-          ))}
+          </article>
+
+          <article className="demo-card" data-active={openDemo === "booking"}>
+            <div className="demo-card-icon">
+              <CalendarCheck size={26} aria-hidden="true" />
+            </div>
+            <h3>Book an Appointment</h3>
+            <p>Step through a sample clinic flow from initial request through billing to done.</p>
+            <button
+              type="button"
+              className={`button ${openDemo === "booking" ? "button-primary" : "button-outline"}`}
+              aria-expanded={openDemo === "booking"}
+              onClick={() => launch("booking")}
+            >
+              Try it <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </article>
         </div>
-      </form>
-      <div className="response-window" aria-live="polite" aria-busy={pending}>
-        <p data-http-status={result?.status}>
-          <Activity size={16} />{" "}
-          <span>{result ? `HTTP ${result.status} · ${result.duration} ms` : "Response"}</span>
+
+        <div ref={panelRef} className="demo-stage-wrapper">
+          {openDemo && (
+            <div
+              className="demo-stage"
+              role="region"
+              aria-label={openDemo === "api" ? "Try an API demo" : "Book an Appointment demo"}
+            >
+              <div className="demo-stage-head">
+                <div>
+                  <p className="eyebrow">Sample data only</p>
+                  <h3>{openDemo === "api" ? "Try an API" : "Book an Appointment"}</h3>
+                </div>
+                <button
+                  type="button"
+                  className="demo-close"
+                  aria-label="Close demo"
+                  onClick={() => setOpenDemo(null)}
+                >
+                  <X size={18} aria-hidden="true" /> Close
+                </button>
+              </div>
+              {openDemo === "api" ? <TryApiDemo /> : <BookingDemo />}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TryApiDemo() {
+  const [selected, setSelected] = useState<(typeof apiActions)[number]>(apiActions[0]);
+  const [stage, setStage] = useState<ApiStage>("idle");
+  const [responseVisible, setResponseVisible] = useState(false);
+  const [webglState, setWebglState] = useState<"pending" | "live" | "fallback">("pending");
+  const [visible, setVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+  const { tier } = useGraphics();
+  const fallBack = useCallback(() => setWebglState("fallback"), []);
+
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(motion.matches);
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    let intersecting = false;
+    const sync = () => setVisible(intersecting && !document.hidden);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        intersecting = entry.isIntersecting;
+        sync();
+        if (intersecting) {
+          setWebglState((cur) =>
+            cur === "pending" ? (supportsWebGL() ? "live" : "fallback") : cur,
+          );
+        }
+      },
+      { rootMargin: "60px" },
+    );
+    document.addEventListener("visibilitychange", sync);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      timers.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  function runAction(action: (typeof apiActions)[number]) {
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current = [];
+    setSelected(action);
+    setResponseVisible(false);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setStage("done");
+      setResponseVisible(true);
+      return;
+    }
+    setStage("to-server");
+    timers.current.push(
+      window.setTimeout(() => setStage("to-db"), packetLegDuration),
+      window.setTimeout(() => setStage("from-db"), packetLegDuration * 2),
+      window.setTimeout(() => setStage("to-browser"), packetLegDuration * 3),
+      window.setTimeout(() => {
+        setStage("done");
+        setResponseVisible(true);
+      }, packetLegDuration * 4),
+    );
+  }
+
+  const busy = stage !== "idle" && stage !== "done";
+
+  return (
+    <div className="api-demo">
+      <div className="api-demo-actions" role="group" aria-label="API actions">
+        {apiActions.map((action) => (
+          <button
+            key={action.id}
+            type="button"
+            className="api-action-btn"
+            aria-pressed={selected.id === action.id}
+            disabled={busy}
+            onClick={() => runAction(action)}
+          >
+            <span className="api-method mono" style={{ color: action.color }}>
+              {action.method}
+            </span>
+            <strong>{action.label}</strong>
+          </button>
+        ))}
+      </div>
+
+      <div className="api-visual-stage" ref={stageRef} data-stage={stage}>
+        {webglState === "live" && tier !== "low" && !reducedMotion ? (
+          <SceneBoundary onFailure={fallBack}>
+            <ApiPacketScene
+              stage={stage}
+              legDuration={packetLegDuration}
+              methodColor={selected.color}
+              visible={visible}
+              rich={tier === "high"}
+              onFailure={fallBack}
+            />
+          </SceneBoundary>
+        ) : (
+          <div className="api-fallback-pipeline" data-stage={stage}>
+            <div
+              className="api-node"
+              data-active={stage === "to-server" || stage === "to-browser" || stage === "done"}
+            >
+              <Globe size={22} aria-hidden="true" />
+              <span className="mono">Browser</span>
+            </div>
+            <div className="api-pipe">
+              <span className="api-dot" style={{ background: selected.color }} />
+            </div>
+            <div
+              className="api-node"
+              data-active={stage === "to-server" || stage === "to-db" || stage === "from-db"}
+            >
+              <Server size={22} aria-hidden="true" />
+              <span className="mono">Server</span>
+            </div>
+            <div className="api-pipe">
+              <span className="api-dot api-dot-db" style={{ background: selected.color }} />
+            </div>
+            <div className="api-node" data-active={stage === "to-db" || stage === "from-db"}>
+              <Database size={22} aria-hidden="true" />
+              <span className="mono">Database</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="api-demo-status mono" aria-live="polite">
+        <Activity size={15} aria-hidden="true" />
+        <span>{stageLabels[stage]}</span>
+      </div>
+
+      <div className="response-window api-response-box" aria-live="polite">
+        <p data-http-status={responseVisible ? selected.status : undefined}>
+          <span className="mono">
+            {selected.method} {selected.endpoint}
+          </span>
+          {responseVisible && <span className="api-status-pill mono">HTTP {selected.status}</span>}
         </p>
         <pre>
-          {result ? (
-            <JsonPreview value={result.body} />
-          ) : error ? (
-            <span className="response-error">{error}</span>
-          ) : pending ? (
-            "Waiting for the server…"
+          {responseVisible ? (
+            <JsonPreview value={selected.response} />
+          ) : busy ? (
+            "Waiting for packet round-trip…"
           ) : (
-            "Send a request to inspect the status and JSON body."
+            "Pick an action above to animate the request and inspect the sample JSON response."
           )}
         </pre>
       </div>
@@ -378,71 +428,105 @@ function RequestExperiment() {
   );
 }
 
-const workflow = {
-  Draft: [{ action: "Submit for review", next: "In review" }],
-  "In review": [
-    { action: "Request changes", next: "Needs changes" },
-    { action: "Approve", next: "Approved" },
-  ],
-  "Needs changes": [{ action: "Submit revision", next: "In review" }],
-  Approved: [{ action: "Deliver", next: "Delivered" }],
-  Delivered: [],
-} as const;
-type Status = keyof typeof workflow;
-const milestones = ["Draft", "In review", "Approved", "Delivered"] as const;
+function BookingDemo() {
+  const [step, setStep] = useState(0);
+  const [log, setLog] = useState<Array<{ stage: string; time: string }>>([
+    { stage: "Requested", time: "10:00 AM" },
+  ]);
 
-function ReviewExperiment() {
-  const [history, setHistory] = useState<{ action: string; state: Status }[]>([]);
-  const current = history.at(-1)?.state ?? "Draft";
-  const position = milestones.indexOf(current === "Needs changes" ? "In review" : current);
+  const current = bookingStages[step];
+  const progressPct = (step / (bookingStages.length - 1)) * 100;
+
+  function stamp(index: number) {
+    return ["10:00 AM", "10:04 AM", "10:30 AM", "10:48 AM", "10:52 AM"][index] ?? "10:55 AM";
+  }
+
+  function advance(nextIndex: number) {
+    const clamped = Math.max(0, Math.min(bookingStages.length - 1, nextIndex));
+    setStep(clamped);
+    setLog((prev) => {
+      if (clamped === 0) return [{ stage: "Requested", time: "10:00 AM" }];
+      const exists = prev.some((item) => item.stage === bookingStages[clamped].key);
+      if (exists) return prev;
+      return [...prev, { stage: bookingStages[clamped].key, time: stamp(clamped) }];
+    });
+  }
+
+  function reset() {
+    setStep(0);
+    setLog([{ stage: "Requested", time: "10:00 AM" }]);
+  }
+
   return (
-    <div className="review-demo">
-      <ol className="review-path" aria-label="Review milestones">
-        {milestones.map((step, index) => (
-          <li
-            key={step}
-            aria-current={position === index ? "step" : undefined}
-            data-active={position === index}
-            data-complete={position > index}
-          >
-            <i aria-hidden="true">{position > index ? <Check size={14} /> : null}</i>
-            <span>{step}</span>
+    <div className="booking-demo">
+      <div className="booking-summary">
+        <div>
+          <span className="eyebrow">Demo patient record</span>
+          <h4>Maya Patel · General Checkup</h4>
+          <p className="mono">Dr. R. Mehta · Tue, 10:30 AM · Token #A-14</p>
+        </div>
+        <span className="booking-badge mono" data-done={step === bookingStages.length - 1}>
+          {current.key}
+        </span>
+      </div>
+
+      <div className="booking-stepper" role="list" aria-label="Appointment flow stages">
+        <div className="booking-track" aria-hidden="true">
+          <span className="booking-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+        {bookingStages.map((item, idx) => {
+          const done = idx < step;
+          const active = idx === step;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="listitem"
+              className="booking-node"
+              data-done={done}
+              data-active={active}
+              aria-current={active ? "step" : undefined}
+              onClick={() => advance(idx)}
+            >
+              <span className="booking-circle" aria-hidden="true">
+                {done ? <Check size={14} /> : idx + 1}
+              </span>
+              <span className="booking-label">{item.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="booking-panel" aria-live="polite">
+        <div>
+          <strong className="booking-stage-title">{current.title}</strong>
+          <p>{current.summary}</p>
+          <span className="mono booking-note">{current.note}</span>
+        </div>
+        <div className="booking-actions">
+          {current.cta && (
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => advance(step + 1)}
+            >
+              {current.cta} <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className="button button-outline" onClick={reset}>
+            <RotateCcw size={15} aria-hidden="true" /> Reset flow
+          </button>
+        </div>
+      </div>
+
+      <ol className="booking-log mono" aria-label="Flow history">
+        {log.map((entry, idx) => (
+          <li key={`${entry.stage}-${idx}`}>
+            <span>{entry.time}</span>
+            <strong>{entry.stage}</strong>
           </li>
         ))}
       </ol>
-      <p className="review-loop" data-active={current === "Needs changes"}>
-        Request changes → Revise → Return to review
-      </p>
-      <div className="review-state" aria-live="polite">
-        <p>Current state</p>
-        <strong key={current}>{current}</strong>
-      </div>
-      <div className="review-actions">
-        {workflow[current].map(({ action, next }) => (
-          <button
-            key={action}
-            type="button"
-            onClick={() => setHistory((prev) => [...prev, { action, state: next }])}
-          >
-            {action}
-            <ArrowRight size={15} />
-          </button>
-        ))}
-        <button type="button" className="lab-reset" onClick={() => setHistory([])}>
-          <RotateCcw size={15} /> Reset workflow
-        </button>
-      </div>
-      <details className="review-log">
-        <summary>Event history ({history.length})</summary>
-        <ol>
-          <li>Start in Draft</li>
-          {history.map(({ action, state }, i) => (
-            <li key={i}>
-              {action} → {state}
-            </li>
-          ))}
-        </ol>
-      </details>
     </div>
   );
 }
