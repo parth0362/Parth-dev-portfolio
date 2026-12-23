@@ -11,7 +11,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 16px);
 }
-html.lenis-active {
+html.lenis {
   scroll-behavior: auto;
 }
 body {

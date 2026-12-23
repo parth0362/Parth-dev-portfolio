@@ -34,17 +34,18 @@ export function SmoothScroll() {
       const lenis = new Lenis({
         prevent: (node) => Boolean(node.closest("dialog:modal, .studio-action-list")),
       });
-      const tick = (seconds: number) => {
+      const syncNativeJump = () => {
         // A native jump can arrive while the wheel animation still owns the scroll.
-        if (
-          lenis.isScrolling === "smooth" &&
-          Math.abs(lenis.actualScroll - lenis.animatedScroll) > window.innerHeight / 2
-        ) {
+        if (Math.abs(lenis.actualScroll - lenis.animatedScroll) > window.innerHeight / 2) {
           lenis.reset();
         }
+      };
+      const tick = (seconds: number) => {
+        syncNativeJump();
         lenis.raf(seconds * 1000);
       };
       root.classList.add("lenis-active");
+      lenis.on("virtual-scroll", syncNativeJump);
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.lagSmoothing(0);
       gsap.ticker.add(tick);
