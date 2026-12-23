@@ -130,23 +130,25 @@ function Badge({
   const rim = useRef<MeshStandardMaterial>(null);
   const body = useRef<MeshStandardMaterial>(null);
   const face = useRef<MeshStandardMaterial>(null);
-  const texture = useMemo(() => logoTexture(name), [name]);
+  const logoTex = useMemo(() => logoTexture(name), [name]);
   const goal = useMemo(() => new Color(role === "orbit" ? tone.metal : tone.gold), [role, tone]);
   const finish = useMemo(() => new Color(tone.metal), [tone]);
   const inset = useMemo(
     () => new Color(techBadge(name) ?? (daylight ? "#48403b" : "#262320")),
     [daylight, name],
   );
-  useEffect(() => () => texture.dispose(), [texture]);
+  useEffect(() => () => logoTex.dispose(), [logoTex]);
 
-  useFrame(({ invalidate }, delta) => {
+  useFrame(({ camera, invalidate }, delta) => {
     const node = badge.current;
     if (!node || !rim.current) return;
     const scale =
-      role === "center" ? 2.48 : role === "hover" ? 1.19 : role === "related" ? 1.04 : 0.88;
-    const easing = reduced ? 1 : 1 - Math.exp(-11 * delta);
+      role === "center" ? 2.42 : role === "hover" ? 1.24 : role === "related" ? 1.06 : 0.9;
+    const easing = reduced ? 1 : 1 - Math.exp(-8.5 * Math.min(delta, 0.05));
     node.position.lerp(target, easing);
     node.scale.setScalar(MathUtils.lerp(node.scale.x, scale, easing));
+    // Always face camera cleanly while orbiting in 3D space
+    node.lookAt(camera.position);
     const finishes = [
       easeColor(rim.current.color, goal, easing),
       body.current && easeColor(body.current.color, finish, easing),
@@ -174,28 +176,28 @@ function Badge({
       }}
     >
       <mesh geometry={geometry.body}>
-        <meshStandardMaterial ref={body} color="#665b51" metalness={0.65} roughness={0.37} />
+        <meshStandardMaterial ref={body} color="#665b51" metalness={0.78} roughness={0.28} />
       </mesh>
       <mesh geometry={geometry.face} position={[0, 0, 0.079]}>
         <meshStandardMaterial
           ref={face}
           color={techBadge(name) ?? "#302a26"}
-          metalness={0.18}
-          roughness={0.49}
+          metalness={0.24}
+          roughness={0.42}
         />
       </mesh>
       <mesh geometry={geometry.rim} position={[0, 0, 0.075]}>
         <meshStandardMaterial
           ref={rim}
-          color="#ad8b60"
-          metalness={0.53}
-          roughness={0.28}
+          color="#c5965d"
+          metalness={0.76}
+          roughness={0.22}
           emissive={tone.gold}
-          emissiveIntensity={role === "hover" ? 0.3 : 0.08}
+          emissiveIntensity={role === "center" ? 0.55 : role === "hover" ? 0.42 : role === "related" ? 0.2 : 0.06}
         />
       </mesh>
       <mesh geometry={geometry.logo} position={[0, 0, 0.101]}>
-        <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
+        <meshBasicMaterial map={logoTex} transparent toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
   );
@@ -281,19 +283,35 @@ function Orbits({
   const geometry = useMemo(() => createBadgeGeometry(), []);
   useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
 
+  const orbitPhase = useRef(0);
+  const zoomPulse = useRef(0);
+  const lastSelected = useRef(selected);
   const related = relatedTechnologies(hovered ?? selected);
   const layout = useMemo(() => {
     const orbit = names.filter((name) => name !== selected);
-    const positions = new Map([[selected, new Vector3(0, 0, 0.42)]]);
+    const positions = new Map([[selected, new Vector3(0, 0, 0.65)]]);
     orbit.forEach((name, index) => {
-      const angle = (index / orbit.length) * Math.PI * 2 + 0.24;
+      const angle = (index / Math.max(1, orbit.length)) * Math.PI * 2 + 0.24;
+      const tierTilt = (index % 2 === 0 ? 1 : -1) * 0.48;
       positions.set(
         name,
-        new Vector3(Math.cos(angle) * 3.36, Math.sin(angle) * 1.76, Math.sin(angle) * 0.46),
+        new Vector3(
+          Math.cos(angle) * 3.45,
+          Math.sin(angle) * 1.45 + tierTilt,
+          Math.sin(angle) * 1.65 - 0.35,
+        ),
       );
     });
     return positions;
   }, [names, selected]);
+
+  useEffect(() => {
+    if (lastSelected.current !== selected) {
+      lastSelected.current = selected;
+      zoomPulse.current = 1;
+    }
+    invalidate();
+  }, [selected, invalidate]);
 
   useEffect(() => {
     onInvalidate(invalidate);
@@ -312,22 +330,36 @@ function Orbits({
 
   useFrame(({ camera, size }, delta) => {
     if (!rig.current) return;
+    const dt = Math.min(delta, 0.05);
     const state = motion.current;
+    // Gentle continuous 3D orbit when idle and motion is enabled
+    if (!reduced && !state.dragging && !hovered) {
+      orbitPhase.current += dt * 0.16;
+    }
+    // Zoom pulse toward the newly selected skill icon, then ease to a balanced close view
+    zoomPulse.current = Math.max(0, zoomPulse.current - dt * 1.15);
+    const focusZoom = Math.sin(zoomPulse.current * Math.PI) * 1.65;
+
     const rotation = rig.current.rotation;
     const aspect = size.width / Math.max(size.height, 1);
-    const depth = Math.max(8.15, 11.7 / aspect);
-    const x = state.dragX - (reduced ? 0 : state.y * 0.1);
-    const y = state.dragY + (reduced ? 0 : state.x * 0.12);
-    const offsetX = reduced ? 0 : state.x * 0.19;
-    const offsetY = reduced ? 0 : -state.y * 0.13;
-    const move = (value: number, next: number) =>
-      reduced || Math.abs(value - next) < 0.001 ? next : MathUtils.damp(value, next, 10, delta);
+    const baseDepth = Math.max(8.2, 11.4 / aspect);
+    const targetDepth = state.dragging ? baseDepth + 0.55 : baseDepth - 0.65 - focusZoom;
+    const x = state.dragX - (reduced ? 0 : state.y * 0.12);
+    const y = state.dragY + orbitPhase.current * 0.38 + (reduced ? 0 : state.x * 0.16);
+    const offsetX = reduced ? 0 : state.x * 0.22;
+    const offsetY = reduced ? 0 : -state.y * 0.15;
+    const move = (value: number, next: number, speed = 8.5) =>
+      reduced || Math.abs(value - next) < 0.001 ? next : MathUtils.damp(value, next, speed, dt);
     rotation.x = move(rotation.x, x);
     rotation.y = move(rotation.y, y);
     const perspective = camera as PerspectiveCamera;
-    camera.position.set(move(camera.position.x, offsetX), move(camera.position.y, offsetY), depth);
-    perspective.lookAt(0, 0, 0);
-    const fade = reduced ? 1 : 1 - Math.exp(-9 * delta);
+    camera.position.set(
+      move(camera.position.x, offsetX),
+      move(camera.position.y, offsetY),
+      move(camera.position.z, targetDepth, 6.2),
+    );
+    perspective.lookAt(0, 0, state.dragging ? 0 : 0.35);
+    const fade = reduced ? 1 : 1 - Math.exp(-9 * dt);
     const lights = [
       warm.current && easeColor(warm.current.color, colors.warm, fade),
       cool.current && easeColor(cool.current.color, colors.cool, fade),
@@ -337,9 +369,11 @@ function Orbits({
       Math.abs(rotation.x - x) +
         Math.abs(rotation.y - y) +
         Math.abs(camera.position.x - offsetX) +
-        Math.abs(camera.position.y - offsetY) >
-        0.0001 ||
-      lights.some(Boolean)
+        Math.abs(camera.position.y - offsetY) +
+        Math.abs(camera.position.z - targetDepth) >
+        0.0005 ||
+      lights.some(Boolean) ||
+      zoomPulse.current > 0
     )
       invalidate();
   });
@@ -419,11 +453,12 @@ function Orbits({
 
 export default function Constellation({ visible, rich, ...props }: Props) {
   const { resolved } = useTheme();
+  const liveLoop = visible && !props.reduced && rich;
   return (
     <div className="stack-webgl" aria-hidden="true">
       <Canvas
         camera={{ position: [0, 0, 8.1], fov: 41, near: 0.1, far: 35 }}
-        frameloop={visible ? "demand" : "never"}
+        frameloop={visible ? (liveLoop ? "always" : "demand") : "never"}
         dpr={[1, rich ? 1.45 : 1.12]}
         gl={{ alpha: true, antialias: rich, powerPreference: "low-power" }}
       >

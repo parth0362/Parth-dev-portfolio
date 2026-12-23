@@ -37,6 +37,8 @@ export function Cursor() {
     let location: { x: number; y: number } | null = null;
     let ringX = 0,
       ringY = 0;
+    let glowX = 0,
+      glowY = 0;
     let frame = 0,
       probeUntil = 0;
     let needsProbe = false;
@@ -64,8 +66,8 @@ export function Cursor() {
       marker!.dataset.visible = String(show);
       if (show) {
         root.dataset.customCursor = "true";
-        ringX = location!.x;
-        ringY = location!.y;
+        ringX = glowX = location!.x;
+        ringY = glowY = location!.y;
       } else {
         delete root.dataset.customCursor;
         clearMagnet();
@@ -105,7 +107,12 @@ export function Cursor() {
       marker!.style.setProperty("--point-y", y + "px");
       setVisible(true);
 
-      const nextMagnet = interactive?.hasAttribute("data-magnetic") ? interactive : null;
+      const nextMagnet =
+        interactive &&
+        (interactive.hasAttribute("data-magnetic") ||
+          interactive.matches(".button, .studio-explore, .back-top"))
+          ? interactive
+          : null;
       if (nextMagnet !== magnet) {
         clearMagnet();
         magnet = nextMagnet;
@@ -115,7 +122,7 @@ export function Cursor() {
         const { left, top, width, height } = magnet.getBoundingClientRect();
         const appliedX = parseFloat(magnet.style.getPropertyValue("--magnet-x")) || 0;
         const appliedY = parseFloat(magnet.style.getPropertyValue("--magnet-y")) || 0;
-        const offset = (value: number) => Math.max(-5, Math.min(5, value * 0.12)) + "px";
+        const offset = (value: number) => Math.max(-8, Math.min(8, value * 0.18)) + "px";
         magnet.style.setProperty("--magnet-x", offset(x - left + appliedX - width / 2));
         magnet.style.setProperty("--magnet-y", offset(y - top + appliedY - height / 2));
       }
@@ -131,9 +138,17 @@ export function Cursor() {
       const { x, y } = location;
       ringX += (x - ringX) * 0.24;
       ringY += (y - ringY) * 0.24;
+      glowX += (x - glowX) * 0.11;
+      glowY += (y - glowY) * 0.11;
       marker!.style.setProperty("--ring-x", ringX + "px");
       marker!.style.setProperty("--ring-y", ringY + "px");
-      if (now < probeUntil || Math.abs(x - ringX) + Math.abs(y - ringY) > 0.3) {
+      marker!.style.setProperty("--glow-x", glowX + "px");
+      marker!.style.setProperty("--glow-y", glowY + "px");
+      if (
+        now < probeUntil ||
+        Math.abs(x - ringX) + Math.abs(y - ringY) > 0.3 ||
+        Math.abs(x - glowX) + Math.abs(y - glowY) > 0.5
+      ) {
         frame = requestAnimationFrame(draw);
       }
     }
@@ -228,6 +243,7 @@ export function Cursor() {
 
   return (
     <div className="custom-cursor" ref={markerRef} data-visible="false" aria-hidden="true">
+      <div className="cursor-glow" />
       <div className="cursor-dot" />
       <div className="cursor-follower">
         <span className="cursor-ring" />

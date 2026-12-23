@@ -818,8 +818,8 @@ body:has(.atmosphere) .site-header {
 }
 .spatial-architecture {
   width: 100%;
-  min-height: 280px;
-  aspect-ratio: 1.69;
+  min-height: 360px;
+  aspect-ratio: 1.46;
   border: 0;
   border-radius: 0;
   background:

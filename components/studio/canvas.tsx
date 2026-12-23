@@ -1,11 +1,21 @@
 "use client";
 
 import { OrbitControls } from "@react-three/drei/core/OrbitControls";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
-import { CatmullRomCurve3, MOUSE, PCFShadowMap, PMREMGenerator, TOUCH, Vector3 } from "three";
+import {
+  ACESFilmicToneMapping,
+  CatmullRomCurve3,
+  MathUtils,
+  MOUSE,
+  PCFShadowMap,
+  PMREMGenerator,
+  TOUCH,
+  Vector2,
+  Vector3,
+} from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { LightingPreset } from "@/lib/studio";
@@ -72,6 +82,15 @@ function CameraRig({
   const run = useRef<CameraAction | null>(null);
   const played = useRef(false);
   const manual = useRef(false);
+  const pointer = useRef(new Vector2());
+  const dampedPointer = useRef(new Vector2());
+  const basePose = useRef<{ pos: Vector3; tgt: Vector3; active: boolean }>({
+    pos: homePosition.clone(),
+    tgt: homeTarget.clone(),
+    active: false,
+  });
+  const scratchPos = useRef(new Vector3());
+  const scratchTgt = useRef(new Vector3());
 
   useLayoutEffect(() => {
     // The imperative Three camera owns the projection used by React Three Fiber.
@@ -102,8 +121,26 @@ function CameraRig({
     const blendTarget = new Vector3();
 
     function place(nextPosition: Vector3, nextTarget: Vector3) {
-      camera.position.copy(nextPosition);
-      orbit!.target.copy(nextTarget);
+      basePose.current.pos.copy(nextPosition);
+      basePose.current.tgt.copy(nextTarget);
+      basePose.current.active = authority === "auto" && !reducedMotion && !compact;
+      if (basePose.current.active) {
+        scratchPos.current.set(
+          nextPosition.x + dampedPointer.current.x * 0.62,
+          nextPosition.y - dampedPointer.current.y * 0.34,
+          nextPosition.z,
+        );
+        scratchTgt.current.set(
+          nextTarget.x + dampedPointer.current.x * 0.24,
+          nextTarget.y - dampedPointer.current.y * 0.14,
+          nextTarget.z,
+        );
+        camera.position.copy(scratchPos.current);
+        orbit!.target.copy(scratchTgt.current);
+      } else {
+        camera.position.copy(nextPosition);
+        orbit!.target.copy(nextTarget);
+      }
       orbit!.update();
       invalidate();
     }
@@ -241,6 +278,56 @@ function CameraRig({
   }, [camera, compact, invalidate, onChapter, onIntroEnd, onMode, reducedMotion]);
 
   useEffect(() => {
+    if (reducedMotion || compact) return;
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    const onMove = (event: PointerEvent) => {
+      if (!fine.matches || event.pointerType !== "mouse") return;
+      pointer.current.set(
+        MathUtils.clamp((event.clientX / Math.max(1, window.innerWidth)) * 2 - 1, -1, 1),
+        MathUtils.clamp((event.clientY / Math.max(1, window.innerHeight)) * 2 - 1, -1, 1),
+      );
+      invalidate();
+    };
+    const onLeave = () => {
+      pointer.current.set(0, 0);
+      invalidate();
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+    };
+  }, [compact, invalidate, reducedMotion]);
+
+  useFrame((_, delta) => {
+    if (reducedMotion || compact || manual.current || !controls.current || !basePose.current.active)
+      return;
+    const dt = Math.min(delta, 0.05);
+    const prevX = dampedPointer.current.x;
+    const prevY = dampedPointer.current.y;
+    dampedPointer.current.x = MathUtils.damp(prevX, pointer.current.x, 4.2, dt);
+    dampedPointer.current.y = MathUtils.damp(prevY, pointer.current.y, 4.2, dt);
+    if (
+      Math.abs(dampedPointer.current.x - prevX) < 0.0002 &&
+      Math.abs(dampedPointer.current.y - prevY) < 0.0002
+    )
+      return;
+    const { pos, tgt } = basePose.current;
+    camera.position.set(
+      pos.x + dampedPointer.current.x * 0.62,
+      pos.y - dampedPointer.current.y * 0.34,
+      pos.z,
+    );
+    controls.current.target.set(
+      tgt.x + dampedPointer.current.x * 0.24,
+      tgt.y - dampedPointer.current.y * 0.14,
+      tgt.z,
+    );
+    controls.current.update();
+  });
+
+  useEffect(() => {
     if (intro && !played.current) {
       played.current = true;
       run.current?.("intro");
@@ -347,15 +434,18 @@ export default function StudioCanvas({
   onFailure,
   ...camera
 }: StudioCanvasProps) {
+  const liveLoop = visible && !lite && !performanceMode && !camera.reducedMotion;
   return (
     <Canvas
       camera={initialCamera}
       dpr={low ? [1, 1.18] : lite ? [1, 1.3] : [1, 1.53]}
-      frameloop={visible ? "demand" : "never"}
+      frameloop={visible ? (liveLoop ? "always" : "demand") : "never"}
       shadows={lite ? false : studioShadows}
       gl={{
         alpha: true,
         antialias: true,
+        toneMapping: ACESFilmicToneMapping,
+        toneMappingExposure: 1.07,
         powerPreference: lite ? "low-power" : "default",
         preserveDrawingBuffer: false,
       }}

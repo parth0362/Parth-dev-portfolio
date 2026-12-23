@@ -22,6 +22,8 @@ import { Navigation } from "@/components/navigation";
 import { Monogram } from "@/components/brand";
 import { ProjectVisual } from "@/components/project-visual";
 import { Reveals } from "@/components/reveals";
+import { ProjectTilt } from "@/components/project-tilt";
+import { ExperienceTimeline } from "@/components/experience-timeline";
 import { Stack } from "@/components/stack";
 import { CreativeGrowth } from "@/components/creative-growth";
 import { ProjectPreview } from "@/components/project-preview";
@@ -205,14 +207,19 @@ export default function Home() {
                 AyuManager Pro. At Revurge I build the operations and integrations behind BEIGE AI.
               </p>
             </header>
-            <div className="experience-grid">
-              {experience.map((role) => (
+            <div className="experience-grid experience-timeline">
+              <div className="experience-timeline-line" aria-hidden="true">
+                <span className="experience-timeline-progress" />
+              </div>
+              {experience.map((role, index) => (
                 <article
                   className={`experience-role experience-${role.id}`}
                   id={role.id}
                   key={role.id}
                   data-reveal
+                  data-side={index % 2 === 0 ? "left" : "right"}
                 >
+                  <span className="timeline-node" aria-hidden="true" />
                   <div className="role-status">
                     <span className="mono">
                       <i aria-hidden="true" />
@@ -290,6 +297,21 @@ export default function Home() {
                 around people<span className="accent">.</span>
               </h2>
             </div>
+            <SpatialPreview scene="globe" className="about-globe">
+              <div className="globe-fallback" aria-label="Wireframe globe marking Ahmedabad, India">
+                <svg viewBox="0 0 220 220" fill="none" aria-hidden="true">
+                  <circle cx="110" cy="110" r="84" stroke="currentColor" strokeOpacity="0.45" />
+                  <ellipse cx="110" cy="110" rx="54" ry="84" stroke="currentColor" strokeOpacity="0.35" />
+                  <ellipse cx="110" cy="110" rx="24" ry="84" stroke="currentColor" strokeOpacity="0.35" />
+                  <ellipse cx="110" cy="110" rx="84" ry="26" stroke="currentColor" strokeOpacity="0.65" className="globe-equator" />
+                  <ellipse cx="110" cy="72" rx="75" ry="18" stroke="currentColor" strokeOpacity="0.3" />
+                  <ellipse cx="110" cy="148" rx="75" ry="18" stroke="currentColor" strokeOpacity="0.3" />
+                  <circle cx="122" cy="82" r="11" stroke="currentColor" strokeOpacity="0.55" className="globe-pulse" />
+                  <circle cx="122" cy="82" r="4.5" fill="currentColor" className="globe-pin" />
+                </svg>
+                <span className="mono globe-caption">Ahmedabad · 23.02°N, 72.57°E</span>
+              </div>
+            </SpatialPreview>
           </div>
           <div className="about-details">
             <div className="about-copy" data-reveal>
@@ -407,6 +429,8 @@ export default function Home() {
         </div>
       </footer>
       <Reveals />
+      <ProjectTilt />
+      <ExperienceTimeline />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema).replace(/</g, "\\u003c") }}

@@ -7,7 +7,7 @@ import { useGraphics } from "./graphics";
 
 const SpatialCanvas = dynamic(() => import("./spatial-canvas"), { ssr: false });
 
-type Scene = "education" | "contact" | "architecture";
+type Scene = "education" | "contact" | "architecture" | "globe";
 
 const candidates = new Map<string, { ratio: number; activate: (active: boolean) => void }>();
 let current: string | undefined;

@@ -12,6 +12,7 @@ import { Atmosphere } from "@/components/atmosphere";
 import { PortfolioTools } from "@/components/portfolio-tools";
 import { Cursor } from "@/components/cursor";
 import { GraphicsProvider } from "@/components/graphics";
+import { Preloader } from "@/components/preloader";
 import { personal } from "@/lib/portfolio";
 import { publicSiteUrl } from "@/lib/site";
 import { themeBootstrap, themeColors } from "@/lib/theme";
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <GraphicsProvider>
+          <Preloader />
           <Atmosphere />
           <PortfolioTools>{children}</PortfolioTools>
           <Cursor />

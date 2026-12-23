@@ -385,8 +385,8 @@ export function Stack() {
         start.lastX = event.clientX;
         start.lastY = event.clientY;
         start.time = event.timeStamp;
-        state.dragX = limit(start.baseX + dy * 0.006, 0.62);
-        state.dragY = limit(start.baseY + dx * 0.007, 0.91);
+        state.dragX = limit(start.baseX + dy * 0.006, 0.85);
+        state.dragY = limit(start.baseY + dx * 0.008, Math.PI);
       }
     }
     state.invalidate?.();
@@ -401,8 +401,8 @@ export function Stack() {
     state.dragging = false;
     setDragging(false);
     if (coast && !reduceMotion && event.timeStamp - start.time < 95) {
-      state.dragX = limit(state.dragX + start.velocityX * 0.12, 0.62);
-      state.dragY = limit(state.dragY + start.velocityY * 0.15, 0.91);
+      state.dragX = limit(state.dragX + start.velocityX * 0.12, 0.85);
+      state.dragY = limit(state.dragY + start.velocityY * 0.18, Math.PI);
     }
     state.invalidate?.();
   }

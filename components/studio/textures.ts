@@ -196,6 +196,7 @@ export function paintMonitor(
   view: MonitorView,
   typing: boolean,
   theme: keyof typeof monitorPalettes,
+  scrollOffset = 0,
 ) {
   const ctx: CanvasRenderingContext2D | null = screen.image.getContext("2d");
   if (!ctx) return;
@@ -259,14 +260,20 @@ export function paintMonitor(
       ctx.lineTo(727, 106 + i * 33);
       ctx.stroke();
     }
-    const points = [274, 251, 263, 218, 188, 237, 210, 158, 199, 133, 157];
+    const basePoints = [274, 251, 263, 218, 188, 237, 210, 158, 199, 133, 157];
+    const points = basePoints.map(
+      (pt, i) => pt + Math.sin(scrollOffset * 0.65 + i * 0.8) * 6,
+    );
     const line = new Path2D();
     line.moveTo(148, points[0]);
     for (let i = 1; i < points.length; i++)
       line.quadraticCurveTo(148 + (i - 0.45) * 57, points[i - 1], 148 + i * 57, points[i]);
     ctx.lineWidth = 3;
     ctx.strokeStyle = palette.line;
+    ctx.shadowColor = palette.line;
+    ctx.shadowBlur = 10;
     ctx.stroke(line);
+    ctx.shadowBlur = 0;
     line.lineTo(718, 315);
     line.lineTo(148, 315);
     line.closePath();
@@ -275,6 +282,18 @@ export function paintMonitor(
     fill.addColorStop(1, palette.area + "05");
     ctx.fillStyle = fill;
     ctx.fill(line);
+    // Live pulse indicator on latest point
+    const pulseX = 148 + (points.length - 1) * 57;
+    const pulseY = points[points.length - 1];
+    ctx.fillStyle = palette.line + "55";
+    ctx.beginPath();
+    ctx.arc(pulseX, pulseY, 10 + Math.sin(scrollOffset * 3) * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = palette.caret;
+    ctx.beginPath();
+    ctx.arc(pulseX, pulseY, 4, 0, Math.PI * 2);
+    ctx.fill();
+
     ["FULL-STACK", "PRODUCT", "AHMEDABAD"].forEach((label, i) => {
       ctx.fillStyle = palette.card;
       ctx.fillRect(133 + i * 202, 350, 185, 85);
@@ -283,56 +302,110 @@ export function paintMonitor(
       ctx.fillText(label, 149 + i * 202, 380);
       ctx.fillStyle = palette.meter;
       ctx.fillRect(149 + i * 202, 397, 119, 4);
+      const fillW = 36 + ((scrollOffset * 18 + i * 35) % 83);
+      ctx.fillStyle = palette.line;
+      ctx.fillRect(149 + i * 202, 397, fillW, 4);
     });
   } else {
     const snippets = [
       ["import ", "{ createWorkspace } ", "from ", '"./studio"'],
+      ["import ", "{ MotionRig } ", "from ", '"./camera"'],
       ["export ", "const ", "workspace ", "= { "],
       ["  name: ", '"Beyond the Code",'],
       ["  owner: ", '"Parth Panchal",'],
       ["  location: ", '"Ahmedabad, India",'],
       ["  async ", "initialize", "(context) {"],
-      ["    return ", "await ", "context", ".connect();"],
+      ["    const ", "shaders ", "= await ", "compilePipeline();"],
+      ["    return ", "await ", "context", ".connect(shaders);"],
       ["  },", " ", " ", " "],
-      ["  render", "({ scene, camera }) {"],
+      ["  render", "({ scene, camera, delta }) {"],
       ["    const ", "environment ", "= ", "scene.setup();"],
-      ["    environment", ".configure", "({", " quality });"],
+      ["    environment", ".configure", "({", " quality: 'high' });"],
+      ["    camera", ".followPointer", "(delta);", " "],
       ["    return ", "camera", ".focus", "(environment);"],
       ["  }", " ", " ", " "],
       ["};", " ", " ", " "],
+      ["// live stream ", "· ", "60fps ", "nominal"],
     ];
     const colors = palette.syntax;
+    const lineHeight = 16;
+    const totalHeight = snippets.length * lineHeight;
+    const shift = ((scrollOffset * (view === "stack" ? 26 : 18)) % totalHeight + totalHeight) % totalHeight;
+    const startIndex = Math.floor(shift / lineHeight);
+    const fineY = shift % lineHeight;
+    const visibleLines = 27;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(108, 34, 660, 418);
+    ctx.clip();
     ctx.font = "12px monospace";
-    for (let i = 0; i < 26; i++) {
-      const y = 55 + i * 15;
+    for (let i = -1; i < visibleLines; i++) {
+      const y = 55 + i * lineHeight - fineY;
+      const lineIdx = ((i + startIndex) % snippets.length + snippets.length) % snippets.length;
+      const displayLine = ((i + startIndex) % 99 + 99) % 99 + 1;
       ctx.fillStyle = palette.number;
-      ctx.fillText(String(i + 1).padStart(2, " "), 118, y);
-      if (i === 18 && typing) {
+      ctx.fillText(String(displayLine).padStart(2, " "), 118, y);
+      const isHighlight = (typing && i === 12) || (!typing && i === 9);
+      if (isHighlight) {
         ctx.fillStyle = palette.highlight;
-        ctx.fillRect(143, y - 11, 585, 14);
+        ctx.fillRect(143, y - 12, 520, 16);
       }
-      const parts = snippets[(i + (view === "stack" ? 5 : 0)) % snippets.length];
-      let x = 149 + (i % 7 === 0 ? 26 : 0);
+      const parts = snippets[(lineIdx + (view === "stack" ? 6 : 0)) % snippets.length];
+      let x = 149 + (lineIdx % 6 === 0 ? 2 : 0);
       parts.forEach((part, index) => {
-        ctx.fillStyle = colors[(index + Math.floor(random() * 3)) % colors.length];
+        ctx.fillStyle = colors[(index + Math.floor(random() * 2) + lineIdx) % colors.length];
         ctx.fillText(part, x, y);
         x += ctx.measureText(part).width;
       });
-      if (i === 18 && typing) {
+      if (isHighlight && Math.floor(scrollOffset * 2.4) % 2 === 0) {
         ctx.fillStyle = palette.caret;
-        ctx.fillRect(x + 2, y - 10, 2, 12);
+        ctx.fillRect(x + 2, y - 10, 2.5, 13);
       }
     }
+    ctx.restore();
+
+    // Soft top & bottom fade inside editor viewport
+    const topFade = ctx.createLinearGradient(0, 34, 0, 56);
+    topFade.addColorStop(0, palette.start);
+    topFade.addColorStop(1, palette.start + "00");
+    ctx.fillStyle = topFade;
+    ctx.fillRect(108, 34, 560, 22);
+
+    const bottomFade = ctx.createLinearGradient(0, 424, 0, 452);
+    bottomFade.addColorStop(0, palette.end + "00");
+    bottomFade.addColorStop(1, palette.end);
+    ctx.fillStyle = bottomFade;
+    ctx.fillRect(108, 424, 560, 28);
+
+    // Subtle minimap scrolling
     for (let i = 0; i < 62; i++) {
-      ctx.fillStyle = colors[i % colors.length] + "58";
-      ctx.fillRect(674 + (i % 3) * 4, 49 + i * 2.1, random() * 38 + 5, 1);
+      const mLine = (i + startIndex) % 62;
+      ctx.fillStyle = colors[mLine % colors.length] + "66";
+      ctx.fillRect(674 + (mLine % 3) * 4, 49 + i * 2.1, ((mLine * 17) % 38) + 8, 1.3);
     }
   }
+
+  // Subtle screen glow vignette
+  const sheen = ctx.createRadialGradient(384, 210, 60, 384, 210, 460);
+  sheen.addColorStop(0, theme === "dark" ? "rgba(235, 185, 128, 0.06)" : "rgba(255,255,255,0.08)");
+  sheen.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 34, 768, 418);
+
   ctx.fillStyle = palette.status;
   ctx.fillRect(0, 452, 768, 18);
   ctx.fillStyle = palette.statusText;
   ctx.font = "10px monospace";
-  ctx.fillText("main  ·  workspace online", 12, 465);
+  ctx.fillText(
+    view === "work"
+      ? "main  ·  compiling preview  ·  online"
+      : view === "stack"
+        ? "main  ·  typescript 5.9  ·  no errors"
+        : "main  ·  workspace online",
+    12,
+    465,
+  );
   screen.needsUpdate = true;
 }
 

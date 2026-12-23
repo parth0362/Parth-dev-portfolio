@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { LightingPreset } from "@/lib/studio";
 import {
+  AdditiveBlending,
   BufferGeometry,
   CatmullRomCurve3,
   Color,
@@ -17,7 +18,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import type { Group, InstancedMesh } from "three";
+import type { BufferAttribute, Group, InstancedMesh, Points } from "three";
 import { StudioLighting } from "./lighting";
 import { Block, BlockInstances, Glow, Rod } from "./parts";
 import type { Instance, Vec } from "./parts";
@@ -47,6 +48,7 @@ function createMaterials() {
     mesh: surface("mesh"),
     tiles: tileTexture(),
     glow: lightTexture(),
+    screenGlow: lightTexture("236,192,132"),
     amber: lightTexture("255,171,92"),
     shadow: lightTexture("8,5,13", true),
     mark: monogramTexture(),
@@ -56,49 +58,61 @@ function createMaterials() {
     color: string,
     options: ConstructorParameters<typeof MeshStandardMaterial>[0] = {},
   ) {
-    return new MeshStandardMaterial({ color, roughness: 0.73, ...options });
+    return new MeshStandardMaterial({ color, roughness: 0.7, ...options });
   }
   function emission(color: string) {
     return new MeshBasicMaterial({ color, toneMapped: false });
   }
   const materials = {
-    wall: standard("#777776", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.027 }),
-    column: standard("#3a3f42", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.03 }),
-    floor: standard("#6c6c68", { map: textures.tiles, bumpMap: textures.tiles, bumpScale: 0.012 }),
-    graphite: standard("#272b2e", { metalness: 0.26, roughness: 0.42 }),
-    edge: standard("#4a5055", { metalness: 0.33, roughness: 0.34 }),
-    dark: standard("#161a1d", { metalness: 0.18 }),
+    wall: standard("#777776", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.03 }),
+    column: standard("#3a3f42", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.032 }),
+    floor: standard("#6c6c68", {
+      map: textures.tiles,
+      bumpMap: textures.tiles,
+      bumpScale: 0.014,
+      roughness: 0.62,
+    }),
+    graphite: standard("#272b2e", { metalness: 0.42, roughness: 0.34 }),
+    edge: standard("#4a5055", { metalness: 0.5, roughness: 0.28 }),
+    dark: standard("#161a1d", { metalness: 0.28, roughness: 0.48 }),
     rubber: standard("#171a1a", { roughness: 0.94 }),
-    steel: standard("#798083", { metalness: 0.58, roughness: 0.32 }),
-    desk: standard("#865834", {
+    steel: standard("#8a9194", { metalness: 0.78, roughness: 0.24 }),
+    desk: standard("#8a5a36", {
       map: textures.wood,
       bumpMap: textures.wood,
-      bumpScale: 0.025,
-      roughness: 0.55,
+      bumpScale: 0.028,
+      roughness: 0.42,
+      metalness: 0.06,
     }),
-    shelf: standard("#5d4736", { map: textures.wood, bumpMap: textures.wood, bumpScale: 0.02 }),
+    shelf: standard("#604836", {
+      map: textures.wood,
+      bumpMap: textures.wood,
+      bumpScale: 0.022,
+      roughness: 0.5,
+    }),
     rug: standard("#5e604e", {
       map: textures.fabric,
       bumpMap: textures.fabric,
-      bumpScale: 0.032,
-      roughness: 0.99,
+      bumpScale: 0.034,
+      roughness: 0.98,
     }),
     cloth: standard("#585b59", {
       map: textures.fabric,
       bumpMap: textures.fabric,
-      bumpScale: 0.023,
+      bumpScale: 0.024,
+      roughness: 0.88,
     }),
-    mesh: standard("#626b6b", { map: textures.mesh, bumpMap: textures.mesh, bumpScale: 0.02 }),
+    mesh: standard("#626b6b", { map: textures.mesh, bumpMap: textures.mesh, bumpScale: 0.022 }),
     paper: standard("#ad9b87"),
-    brass: standard("#9d713d", { metalness: 0.47, roughness: 0.46 }),
+    brass: standard("#b5894f", { metalness: 0.82, roughness: 0.24 }),
     pot: standard("#91816c", { map: textures.stone, bumpMap: textures.stone, bumpScale: 0.026 }),
     soil: standard("#3c3129", { map: textures.stone }),
-    foliage: standard("#d1d3b0", { side: DoubleSide, roughness: 0.51, metalness: 0.06 }),
+    foliage: standard("#d1d3b0", { side: DoubleSide, roughness: 0.48, metalness: 0.05 }),
     stem: standard("#58632e"),
     assorted: standard("#fff"),
-    accentLed: emission("#dfae70"),
-    dimLed: emission("#956b42"),
-    amber: emission("#ffd6ac"),
+    accentLed: emission("#e8ba79"),
+    dimLed: emission("#9e7246"),
+    amber: emission("#ffd8ae"),
     print: new MeshBasicMaterial({ map: textures.print, color: "#d4c5b4" }),
     mark: new MeshBasicMaterial({
       map: textures.mark,
@@ -609,6 +623,7 @@ function Monitor({
   height,
   view,
   actions,
+  animateScreen,
 }: {
   kit: Kit;
   position: Vec;
@@ -617,23 +632,42 @@ function Monitor({
   height: number;
   view: MonitorView;
   actions: Interactive;
+  animateScreen: boolean;
 }) {
-  const { materials: m } = kit;
+  const { materials: m, textures: t } = kit;
   const typing = view === "stack" && actions.typing;
   const resolved = actions.preset === "midnight" || actions.preset === "golden" ? "dark" : "light";
   const invalidate = useThree((state) => state.invalidate);
   const [screen] = useState(createMonitorTexture);
+  const elapsed = useRef(view === "work" ? 1.2 : view === "stack" ? 3.8 : 0.4);
+  const accum = useRef(0);
   useLayoutEffect(() => {
-    paintMonitor(screen, view, typing, resolved);
+    paintMonitor(screen, view, typing, resolved, elapsed.current);
     invalidate();
   }, [screen, view, typing, resolved, invalidate]);
   useEffect(() => () => screen.dispose(), [screen]);
+  useFrame((_, delta) => {
+    if (!animateScreen) return;
+    const clamped = Math.min(delta, 0.1);
+    elapsed.current += clamped;
+    accum.current += clamped;
+    if (accum.current < 0.07) return;
+    accum.current = 0;
+    paintMonitor(screen, view, typing, resolved, elapsed.current);
+  });
   return (
     <group
       position={position}
       rotation={[0, rotation, 0]}
       {...hit(() => actions.onMonitor(view), destinations[view].title, actions.onHint)}
     >
+      {/* Soft bias backlight behind monitor */}
+      <Glow
+        texture={t.screenGlow}
+        position={[0, 0, -0.18]}
+        size={[width * 1.9, height * 1.9]}
+        opacity={resolved === "dark" ? 0.42 : 0.14}
+      />
       <Block
         size={[width, height, 0.15]}
         position={[0, 0, 0]}
@@ -649,6 +683,18 @@ function Monitor({
       <mesh position={[0, 0.015, 0.103]}>
         <planeGeometry args={[width - 0.11, height - 0.122]} />
         <meshBasicMaterial map={screen} toneMapped={false} />
+      </mesh>
+      {/* Subtle forward screen wash glow */}
+      <mesh position={[0, 0.015, 0.115]} raycast={() => undefined}>
+        <planeGeometry args={[width + 0.18, height + 0.18]} />
+        <meshBasicMaterial
+          map={t.screenGlow}
+          transparent
+          opacity={resolved === "dark" ? 0.16 : 0.05}
+          blending={AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
       </mesh>
       <Block
         size={[0.055, 0.01, 0.008]}
@@ -1082,7 +1128,17 @@ function DeskCables({ kit }: { kit: Kit }) {
   ));
 }
 
-function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: boolean }) {
+function Desk({
+  kit,
+  actions,
+  lite,
+  animateScreens,
+}: {
+  kit: Kit;
+  actions: Interactive;
+  lite: boolean;
+  animateScreens: boolean;
+}) {
   const { materials: m, textures: t } = kit;
   return (
     <>
@@ -1135,6 +1191,7 @@ function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: bo
         rotation={0.2}
         width={1.78}
         height={1.5}
+        animateScreen={animateScreens}
       />
       <Monitor
         kit={kit}
@@ -1144,6 +1201,7 @@ function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: bo
         rotation={-0.035}
         width={2.22}
         height={1.68}
+        animateScreen={animateScreens}
       />
       <Monitor
         kit={kit}
@@ -1153,6 +1211,7 @@ function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: bo
         rotation={-0.27}
         width={1.7}
         height={1.42}
+        animateScreen={animateScreens}
       />
       <Block
         size={[2.99, 0.025, 0.81]}
@@ -1249,6 +1308,78 @@ function Desk({ kit, actions, lite }: { kit: Kit; actions: Interactive; lite: bo
   );
 }
 
+function StudioDust({
+  lite,
+  preset,
+  reducedMotion,
+}: {
+  lite: boolean;
+  preset: LightingPreset;
+  reducedMotion: boolean;
+}) {
+  const pointsRef = useRef<Points>(null);
+  const count = lite ? 36 : 92;
+  const dark = preset === "midnight" || preset === "golden";
+
+  const { geometry, speeds, seeds } = useMemo(() => {
+    const rand = randomSequence(719);
+    const positions = new Float32Array(count * 3);
+    const s = new Float32Array(count);
+    const ph = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (rand() - 0.5) * 11.5;
+      positions[i * 3 + 1] = 0.6 + rand() * 5.6;
+      positions[i * 3 + 2] = -0.8 + rand() * 5.2;
+      s[i] = 0.08 + rand() * 0.16;
+      ph[i] = rand() * Math.PI * 2;
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    return { geometry: geo, speeds: s, seeds: ph };
+  }, [count]);
+
+  const sprite = useMemo(() => lightTexture("255,222,175"), []);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      sprite.dispose();
+    },
+    [geometry, sprite],
+  );
+
+  useFrame(({ clock }, delta) => {
+    if (reducedMotion || !pointsRef.current) return;
+    const attr = pointsRef.current.geometry.getAttribute("position") as BufferAttribute;
+    const array = attr.array as Float32Array;
+    const t = clock.elapsedTime;
+    const step = Math.min(delta, 0.06);
+    for (let i = 0; i < count; i++) {
+      const idx = i * 3;
+      array[idx] += Math.sin(t * 0.35 + seeds[i]) * step * 0.08;
+      array[idx + 1] += speeds[i] * step;
+      array[idx + 2] += Math.cos(t * 0.28 + seeds[i] * 1.3) * step * 0.06;
+      if (array[idx + 1] > 6.3) array[idx + 1] = 0.55;
+    }
+    attr.needsUpdate = true;
+  });
+
+  return (
+    <points ref={pointsRef} geometry={geometry} raycast={() => undefined}>
+      <pointsMaterial
+        map={sprite}
+        color={dark ? "#f5d4a0" : "#c79f68"}
+        size={lite ? 0.16 : 0.14}
+        transparent
+        opacity={dark ? 0.62 : 0.3}
+        depthWrite={false}
+        blending={dark ? AdditiveBlending : undefined}
+        sizeAttenuation
+      />
+    </points>
+  );
+}
+
 export function Workspace({
   lite,
   performanceMode,
@@ -1257,6 +1388,7 @@ export function Workspace({
 }: Interactive & { lite: boolean; performanceMode: boolean; reducedMotion: boolean }) {
   const [kit] = useState(createMaterials);
   const furniture = useRef<Group>(null);
+  const animateScreens = !reducedMotion && !performanceMode && !lite;
 
   useEffect(() => {
     return () => {
@@ -1270,8 +1402,11 @@ export function Workspace({
       <group ref={furniture}>
         <Platform kit={kit} />
         <Wall kit={kit} lite={lite} />
-        <Desk kit={kit} actions={actions} lite={lite} />
+        <Desk kit={kit} actions={actions} lite={lite} animateScreens={animateScreens} />
         <Chair kit={kit} />
+        {!performanceMode && (
+          <StudioDust lite={lite} preset={actions.preset} reducedMotion={reducedMotion} />
+        )}
         {actions.typing && (
           <mesh position={[0.54, 2.574, 1.32]}>
             <boxGeometry args={[0.59, 0.018, 0.026]} />

@@ -2,13 +2,23 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { CanvasTexture, ExtrudeGeometry, MathUtils, Shape, Vector2, type Group } from "three";
+import {
+  CanvasTexture,
+  ExtrudeGeometry,
+  MathUtils,
+  PMREMGenerator,
+  Shape,
+  Vector2,
+  type Group,
+} from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ArchitectureScene } from "./architecture-scene";
+import { AboutGlobe } from "./about-globe";
 
 import { useTheme } from "./theme";
 
-type Scene = "education" | "contact" | "architecture";
+type Scene = "education" | "contact" | "architecture" | "globe";
 
 const lighting = {
   dark: {
@@ -148,11 +158,53 @@ function brushedFinish() {
   return new CanvasTexture(canvas);
 }
 
+function MetallicReflections() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const reflection = generator.fromScene(room, 0.04, 0.1, 40);
+    room.dispose();
+    generator.dispose();
+    Object.assign(scene, { environment: reflection.texture, environmentIntensity: 0.9 });
+    return () => {
+      if (scene.environment === reflection.texture) Object.assign(scene, { environment: null });
+      reflection.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
 function Signature() {
   const { resolved } = useTheme();
   const daylight = resolved === "light";
   const shape = useMemo(() => billetShape(), []);
   const grain = useMemo(() => brushedFinish(), []);
+  const spinner = useRef<Group>(null);
+  const ringA = useRef<Group>(null);
+  const ringB = useRef<Group>(null);
+  const pointer = useRef(new Vector2());
+  const { gl } = useThree();
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.current.set(
+        MathUtils.clamp(((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2, -1, 1),
+        MathUtils.clamp(((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2, -1, 1),
+      );
+    };
+    const onLeave = () => pointer.current.set(0, 0);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+    };
+  }, [gl]);
+
   useEffect(
     () => () => {
       shape.dispose();
@@ -160,37 +212,75 @@ function Signature() {
     },
     [shape, grain],
   );
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = clock.elapsedTime;
+    if (spinner.current) {
+      const targetX = 0.08 + pointer.current.y * 0.34;
+      const targetY = t * 0.42 + pointer.current.x * 0.55;
+      spinner.current.rotation.x = MathUtils.damp(spinner.current.rotation.x, targetX, 5, dt);
+      spinner.current.rotation.y = MathUtils.damp(spinner.current.rotation.y, targetY, 4.5, dt);
+      spinner.current.position.y = Math.sin(t * 1.15) * 0.08;
+    }
+    if (ringA.current) {
+      ringA.current.rotation.z = t * 0.22;
+      ringA.current.rotation.x = 1.18 + pointer.current.y * 0.14;
+    }
+    if (ringB.current) {
+      ringB.current.rotation.z = -t * 0.16;
+      ringB.current.rotation.y = -0.32 + pointer.current.x * 0.2;
+    }
+  });
+
+  const faceGold = daylight ? "#c99748" : "#dfb164";
+  const rimGold = daylight ? "#e0b86f" : "#fae0a2";
+
   return (
-    <Axis rest={[0.14, -0.35, -0.09]}>
-      <group position={[0.16, 0, 0.22]} scale={1.28}>
+    <group ref={spinner} rotation={[0.1, -0.28, -0.04]}>
+      <group position={[0.12, 0, -0.14]} scale={1.34}>
         {([-0.82, 0.87] as const).map((x) => (
-          <mesh key={x} geometry={shape} position={[x, 0, 0.09]}>
+          <mesh key={x} geometry={shape} position={[x, 0, 0]}>
             <meshStandardMaterial
               attach="material-0"
-              color={daylight ? "#c9c6bb" : "#777d81"}
-              roughness={0.44}
-              metalness={0.58}
+              color={faceGold}
+              emissive={daylight ? "#5c3b10" : "#6b4718"}
+              emissiveIntensity={0.22}
+              roughness={0.22}
+              metalness={0.92}
               bumpMap={grain}
-              bumpScale={0.013}
+              bumpScale={0.012}
             />
             <meshStandardMaterial
               attach="material-1"
-              color={daylight ? "#d4b78f" : "#bc9976"}
-              roughness={0.26}
-              metalness={0.71}
+              color={rimGold}
+              emissive={daylight ? "#4a300c" : "#805720"}
+              emissiveIntensity={0.18}
+              roughness={0.16}
+              metalness={0.96}
             />
           </mesh>
         ))}
       </group>
-      <mesh rotation={[1.19, 0.33, -0.18]}>
-        <torusGeometry args={[2.45, 0.018, 8, 90]} />
-        <Metal color={daylight ? "#a79b86" : "#706b5d"} roughness={0.42} />
-      </mesh>
-      <mesh position={[0, 0, -0.82]} rotation={[0.2, -0.32, 0.09]}>
-        <torusGeometry args={[2.08, 0.035, 8, 90]} />
-        <Metal color={daylight ? "#aaa9a3" : "#555b5c"} roughness={0.51} />
-      </mesh>
-    </Axis>
+      <group ref={ringA} rotation={[1.18, 0.3, 0]}>
+        <mesh>
+          <torusGeometry args={[2.52, 0.022, 12, 96]} />
+          <meshStandardMaterial
+            color={rimGold}
+            metalness={0.9}
+            roughness={0.2}
+            emissive="#8a5e22"
+            emissiveIntensity={0.18}
+          />
+        </mesh>
+      </group>
+      <group ref={ringB} position={[0, 0, -0.38]} rotation={[0.25, -0.32, 0]}>
+        <mesh>
+          <torusGeometry args={[2.12, 0.014, 10, 96]} />
+          <meshStandardMaterial color={faceGold} metalness={0.85} roughness={0.32} />
+        </mesh>
+      </group>
+    </group>
   );
 }
 
@@ -259,26 +349,34 @@ export default function SpatialCanvas({
 }) {
   const { resolved } = useTheme();
   const palette = lighting[resolved];
+  const animated = scene === "architecture" || scene === "contact" || scene === "globe";
   return (
     <Canvas
-      frameloop="demand"
+      frameloop={animated ? "always" : "demand"}
       dpr={[1, rich ? 1.48 : 1.15]}
       camera={{
-        position: scene === "architecture" ? [0, 0.9, 8.1] : [0, 0.72, 8.4],
-        fov: 37,
+        position:
+          scene === "architecture"
+            ? [0, 0.55, 7.1]
+            : scene === "globe"
+              ? [0, 0.25, 6.7]
+              : [0, 0.72, 8.4],
+        fov: scene === "architecture" ? 42 : scene === "globe" ? 40 : 37,
         near: 0.1,
         far: 35,
       }}
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
     >
-      <ambientLight color={palette.ambient} intensity={palette.fill} />
-      <directionalLight color={palette.key} intensity={3.6} position={[-3, 4, 5]} />
-      <directionalLight color={palette.rim} intensity={palette.rimPower} position={[4, -1, 1]} />
-      <pointLight color={palette.bounce} intensity={12} position={[0, 2.3, 2.7]} />
+      <ambientLight color={palette.ambient} intensity={scene === "architecture" ? palette.fill * 1.35 : palette.fill} />
+      <directionalLight color={palette.key} intensity={scene === "architecture" ? 4.2 : 3.6} position={[-3, 4, 5]} />
+      <directionalLight color={palette.rim} intensity={scene === "architecture" ? 3.2 : palette.rimPower} position={[4, -1, 1]} />
+      <pointLight color={palette.bounce} intensity={scene === "architecture" ? 16 : 12} position={[0, 2.3, 2.7]} />
       <Suspense fallback={null}>
+        {scene === "contact" && <MetallicReflections />}
         {scene === "contact" && <Signature />}
         {scene === "education" && <Diploma />}
         {scene === "architecture" && <ArchitectureScene active={active} onSelect={onSelect} />}
+        {scene === "globe" && <AboutGlobe />}
         <Lifecycle onReady={onReady} onFailure={onFailure} />
       </Suspense>
     </Canvas>
