@@ -40,6 +40,58 @@ function splitHeadingLines(heading: HTMLElement) {
 
 export function Reveals() {
   useEffect(() => {
+    const nav = document.querySelector(".case-index nav");
+    if (!nav) return;
+    const editorial = nav.closest(".case-editorial");
+    if (!editorial) return;
+    const chapters = Array.from(
+      editorial.querySelectorAll<HTMLElement>(".case-chapter[id]"),
+    ).flatMap((section) => {
+      const link = nav.querySelector<HTMLAnchorElement>(`a[href="#${section.id}"]`);
+      return link ? [{ link, section }] : [];
+    });
+    if (!chapters.length) return;
+
+    let frame = 0;
+    let current: HTMLAnchorElement | undefined;
+    function update() {
+      frame = 0;
+      const headerBottom =
+        document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const readingLine = headerBottom + Math.min(innerHeight * 0.18, 120);
+      const visible = chapters.filter(({ section }) => {
+        const { top, bottom } = section.getBoundingClientRect();
+        return top < innerHeight && bottom > headerBottom;
+      });
+      const next = (
+        visible.findLast(({ section }) => section.getBoundingClientRect().top <= readingLine) ??
+        visible[0]
+      )?.link;
+      if (next === current) return;
+      current?.removeAttribute("aria-current");
+      next?.setAttribute("aria-current", "location");
+      current = next;
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("hashchange", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("hashchange", schedule);
+      current?.removeAttribute("aria-current");
+    };
+  }, []);
+
+  useEffect(() => {
     let dispose: (() => void) | undefined;
     let cancelled = false;
     const restores: Array<() => void> = [];

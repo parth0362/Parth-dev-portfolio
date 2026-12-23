@@ -7,7 +7,9 @@ const motionQuery =
   "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 function trackTilt(card: HTMLElement) {
-  const art = card.querySelector<HTMLElement>(".project-feature-art");
+  const art = card.matches(".art-detail")
+    ? card
+    : card.querySelector<HTMLElement>(".project-feature-art");
   const surface = art?.querySelector<HTMLElement>(".art-surface") ?? card;
   const target = art ?? card;
   let frame = 0;
@@ -39,7 +41,7 @@ function trackTilt(card: HTMLElement) {
 
   function move(event: PointerEvent) {
     if (event.pointerType !== "mouse") return;
-    // The case-study link covers the art, so measure it while listening on the card.
+    // On the homepage, the project link covers the art.
     const rect = surface.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / Math.max(rect.width, 1);
     const ny = (event.clientY - rect.top) / Math.max(rect.height, 1);
@@ -83,7 +85,9 @@ export function ProjectTilt() {
     let cleanups: (() => void)[] = [];
     function configure() {
       cleanups.forEach((cleanup) => cleanup());
-      const cards = document.querySelectorAll<HTMLElement>(".project-feature, .experience-role");
+      const cards = document.querySelectorAll<HTMLElement>(
+        ".project-feature, .experience-role, .case-header .project-artwork.art-detail",
+      );
       cleanups = media.matches ? Array.from(cards, trackTilt) : [];
     }
     configure();

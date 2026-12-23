@@ -11,6 +11,7 @@ import { Workflow } from "@/components/workflow";
 import { MarketingJourney } from "@/components/marketing-journey";
 import { caseStudies } from "@/lib/case-studies";
 import { ProjectVisual } from "@/components/project-visual";
+import { ProjectTilt } from "@/components/project-tilt";
 import { experience, personal, projects } from "@/lib/portfolio";
 import { publicSiteUrl } from "@/lib/site";
 
@@ -248,6 +249,7 @@ export default async function ProjectPage({ params }: Props) {
         />
       </main>
       <Reveals />
+      <ProjectTilt />
     </>
   );
 }

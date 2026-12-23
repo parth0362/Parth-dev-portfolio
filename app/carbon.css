@@ -541,14 +541,17 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .project-feature-art .art-surface {
+  .case-header .art-detail {
+    animation-fill-mode: backwards;
+  }
+  :is(.project-feature-art, .case-header .art-detail) .art-surface {
     perspective: 1150px;
     transform: perspective(1150px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
     transform-style: preserve-3d;
     isolation: auto;
     overflow: clip;
   }
-  .project-feature-art .art-surface::after {
+  :is(.project-feature-art, .case-header .art-detail) .art-surface::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -562,18 +565,20 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
       transparent 68%
     );
   }
-  .project-feature-art[data-tilt-active="true"] .art-surface::after {
+  :is(.project-feature-art, .case-header .art-detail)[data-tilt-active="true"] .art-surface::after {
     opacity: 1;
   }
-  .project-feature-art :is(.art-grid, .clinic-rings, .shreeji-interior) {
+  :is(.project-feature-art, .case-header .art-detail)
+    :is(.art-grid, .clinic-rings, .shreeji-interior) {
     --art-shift: -0.35;
     --art-depth: 0px;
   }
-  .project-feature-art :is(.beige-frame, .college-paper, .clinic-page, .shreeji-print) {
+  :is(.project-feature-art, .case-header .art-detail)
+    :is(.beige-frame, .college-paper, .clinic-page, .shreeji-print) {
     --art-shift: 0.35;
     --art-depth: 14px;
   }
-  .project-feature-art
+  :is(.project-feature-art, .case-header .art-detail)
     :is(
       .beige-media,
       .beige-flow,
@@ -585,7 +590,7 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
     --art-shift: 0.9;
     --art-depth: 29px;
   }
-  .project-feature-art
+  :is(.project-feature-art, .case-header .art-detail)
     :is(
       .art-grid,
       .clinic-rings,
@@ -604,13 +609,19 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
     translate: calc(var(--parallax-x, 0px) * var(--art-shift))
       calc(var(--parallax-y, 0px) * var(--art-shift) + var(--existing-art-y, 0px)) var(--art-depth);
   }
-  :root[data-graphics="low"] .project-feature-art .art-surface {
+  :root[data-graphics="low"] :is(.project-feature-art, .case-header .art-detail) .art-surface {
     transform: none;
     perspective: none;
   }
-  .project-feature-art .shreeji-interior {
+  :is(.project-feature-art, .case-header .art-detail) .shreeji-interior {
     --existing-art-y: calc(var(--art-motion, 0) * 0.44px);
   }
+}
+
+.case-index a[aria-current="location"] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px currentColor;
+  font-weight: 600;
 }
 
 /* --- Upgrade: Scroll-Drawn Experience Timeline --- */
