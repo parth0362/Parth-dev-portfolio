@@ -373,6 +373,8 @@ export function Stack() {
           ? Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2
           : Math.hypot(dx, dy) > 6;
       if (!state.dragging && intentional) {
+        // Keep the current constellation while the pointer takes control of the view.
+        keepSelection();
         state.dragging = suppressClick.current = true;
         setDragging(true);
         setHovered(null);
