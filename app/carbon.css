@@ -446,7 +446,7 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
   z-index: 9999;
   display: grid;
   place-items: center;
-  background: var(--bg, #0d0e10);
+  pointer-events: none;
   transition:
     opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
@@ -454,12 +454,14 @@ html:has(.studio-shell:modal, .terminal-dialog:modal) {
 .pp-preloader[data-phase="leaving"] {
   opacity: 0;
   transform: translateY(-10px) scale(1.015);
-  pointer-events: none;
 }
 .pp-preloader-inner {
   display: grid;
   justify-items: center;
   gap: 16px;
+  padding: 24px 32px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--background) 94%, transparent);
 }
 .pp-preloader-mark {
   width: 78px;

@@ -2,33 +2,45 @@
 
 import { useEffect, useState } from "react";
 
+const sessionKey = "portfolio-preloader-seen";
+
 export function Preloader() {
-  const [phase, setPhase] = useState<"active" | "leaving" | "done">("active");
+  const [phase, setPhase] = useState<"active" | "leaving" | null>(null);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      const frame = requestAnimationFrame(() => setPhase("done"));
-      return () => cancelAnimationFrame(frame);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      if (sessionStorage.getItem(sessionKey)) return;
+    } catch {
+      // The intro can play when session storage is unavailable.
     }
 
-    const leaveTimer = window.setTimeout(() => setPhase("leaving"), 820);
-    const doneTimer = window.setTimeout(() => setPhase("done"), 1320);
+    let leaveTimer = 0;
+    let doneTimer = 0;
+    const frame = requestAnimationFrame(() => {
+      setPhase("active");
+      leaveTimer = window.setTimeout(() => setPhase("leaving"), 820);
+      doneTimer = window.setTimeout(() => {
+        setPhase(null);
+        try {
+          sessionStorage.setItem(sessionKey, "1");
+        } catch {
+          // The page stays usable when session storage is unavailable.
+        }
+      }, 1320);
+    });
 
     return () => {
+      cancelAnimationFrame(frame);
       window.clearTimeout(leaveTimer);
       window.clearTimeout(doneTimer);
     };
   }, []);
 
-  if (phase === "done") return null;
+  if (!phase) return null;
 
   return (
-    <div
-      className="pp-preloader"
-      data-phase={phase}
-      aria-hidden="true"
-    >
+    <div className="pp-preloader" data-phase={phase} aria-hidden="true">
       <div className="pp-preloader-inner">
         <svg viewBox="0 0 48 37" fill="none" className="pp-preloader-mark">
           <path

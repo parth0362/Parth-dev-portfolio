@@ -108,36 +108,15 @@ export function Reveals() {
       media.add("(prefers-reduced-motion: no-preference)", () => {
         const home = Boolean(document.querySelector("[data-studio-story]"));
         if (window.scrollY < 100) {
-          const preloaderActive = Boolean(document.querySelector(".pp-preloader"));
-          const delay = preloaderActive ? 0.58 : 0.05;
-          const intro = gsap.timeline({ defaults: { ease: "power3.out" }, delay });
-          const lines = document.querySelectorAll("[data-intro-line]");
           const details = document.querySelectorAll("[data-intro]");
-          if (lines.length) {
-            intro.from(
-              lines,
-              {
-                yPercent: 105,
-                opacity: 0,
-                duration: 0.82,
-                stagger: 0.12,
-                clearProps: "transform,opacity",
-              },
-              0,
-            );
-          }
           if (details.length) {
-            intro.from(
-              details,
-              {
-                y: 18,
-                opacity: 0,
-                duration: 0.62,
-                stagger: 0.08,
-                clearProps: "transform,opacity",
-              },
-              0.18,
-            );
+            gsap.from(details, {
+              y: 10,
+              duration: 0.55,
+              stagger: 0.06,
+              ease: "power3.out",
+              clearProps: "transform",
+            });
           }
         }
 
